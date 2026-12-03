@@ -154,6 +154,7 @@ h1{font-size:18px;color:#fff;letter-spacing:.12em;flex:none}
 .nav button i{font-style:normal;font-size:20px;line-height:1}
 .nav .on{color:var(--acc);font-weight:700}
 .nav .addp{flex:1.6;flex-direction:row;justify-content:center;background:var(--acc);color:var(--accfg);border-radius:999px;font-size:16px;font-weight:700}
+.nav{background:var(--acc);border-top-color:var(--acc)}.nav button,.nav .on{color:#fff}.nav button{border-radius:14px}.nav .on{background:rgba(255,255,255,.22)}.nav .addp{background:#fff;color:var(--acc)}
 .toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 
 header{position:sticky}
@@ -219,6 +220,7 @@ body.dv .back{display:block}
 .hv em{font-style:normal;font-weight:700}.hv em.pos{color:var(--ok)}.hv em.neg{color:var(--bad)}
 .hb .ph-g{margin-top:10px}
 .hlab{font-size:13px;font-weight:700;color:var(--sub);margin:12px 0 0}
+.fin{margin-top:8px;width:100%}.fin:disabled{opacity:.45}.fin-n{margin-top:6px;text-align:center}
 </style>
 </head>
 <body>
@@ -237,6 +239,32 @@ body.dv .back{display:block}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script>
+// ▼▼ 請把 Firebase 主控台的 firebaseConfig 貼在這裡 ▼▼
+var firebaseConfig={apiKey:"請填入",authDomain:"請填入",projectId:"請填入",storageBucket:"請填入",appId:"請填入"};
+// ▲▲
+(function(){
+ if(!window.firebase||firebaseConfig.apiKey==="請填入")return;
+ firebase.initializeApp(firebaseConfig);
+ var auth=firebase.auth(),db=firebase.firestore(),st=firebase.storage();
+ var ready=new Promise(function(res,rej){var off=auth.onAuthStateChanged(function(u){off();if(u)res(u);else auth.signInAnonymously().then(function(c){res(c.user)},rej)})});
+ var admin=ready.then(function(u){return u.isAnonymous?false:db.doc("admins/"+u.uid).get().then(function(d){return d.exists},function(){return false})});
+ window.fbAuth=auth;
+ window.claude={use:async function(n){
+  var u=await ready,a=await admin;
+  if(n==="db")return db;
+  if(n==="user")return{canEdit:async function(){return a},isOwner:async function(){return a},id:async function(){return u.uid}};
+  if(n==="assets")return{
+   upload:async function(b){var id=db.collection("photos").doc().id,r=st.ref("photos/"+id);await r.put(b,{contentType:b.type||"image/jpeg",customMetadata:{by:u.uid}});return{id:id,url:await r.getDownloadURL()}},
+   delete:function(id){return st.ref("photos/"+id).delete()}};
+  if(n==="downloads")return{save:async function(o){var l=document.createElement("a");l.href=URL.createObjectURL(new Blob([o.data]));l.download=o.filename;document.body.appendChild(l);l.click();l.remove()}};
+  return null}};
+})();
+</script>
 <script>
 (function(){
 var KEY="stocktake.v1",KEY2="stocktake.v2",items=[],filter="all",editing=null,edD=null,depts=[],cur=null;
@@ -277,7 +305,7 @@ function initCloud(){if(!window.claude)return;(async function(){try{
  if(!sn.exists&&admin)save();
  if(ref)r.onSnapshot(function(x){if(x.exists&&!x.metadata.hasPendingWrites)apply(x.data().json)});
  try{db.collection("photos").onSnapshot(function(q){photos=q.docs.map(function(x){return x.data()}).filter(function(p){return p&&p.aid&&p.dept}).sort(function(a,b){return(a.t||0)-(b.t||0)});render()},function(){})}catch(e){}
- try{db.collection("archive").onSnapshot(function(q){HC=q.docs.map(function(x){var d=x.data()||{};if(d.json&&!d.grp){try{var o=JSON.parse(d.json),tot=0,c=0,grp=(o.depts||[]).map(function(z){var k=z.items.filter(function(i){return i.actual!=null}).length;tot+=z.items.length;c+=k;return{id:z.id,name:z.name,t:z.items.length,c:k}});return{pd:d.pd||(d.yr?d.yr*100+12:0),t:d.t,tot:tot,c:c,grp:grp,inl:o.depts}}catch(e){return null}}return d.pd?d:null}).filter(function(p){return p&&p.pd});hsig="";if(view==="hist"||view==="histp")render()},function(){})}catch(e){}
+ try{db.collection("archive").onSnapshot(function(q){HC=q.docs.map(function(x){var d=x.data()||{};if(d.json&&!d.grp){try{var o=JSON.parse(d.json),tot=0,c=0,grp=(o.depts||[]).map(function(z){var k=z.items.filter(function(i){return i.actual!=null}).length;tot+=z.items.length;c+=k;return{id:z.id,name:z.name,t:z.items.length,c:k}});return{pd:d.pd||(d.yr?d.yr*100+12:0),t:d.t,tot:tot,c:c,grp:grp,inl:o.depts}}catch(e){return null}}return d.pd?d:null}).filter(function(p){return p&&p.pd});hsig="";if(view!=="dept")render()},function(){})}catch(e){}
  render();
 }catch(e){render()}})()}
 function $(id){return document.getElementById(id)}
@@ -290,19 +318,31 @@ var FILTERS=[["all","全部"],["todo","未盤"],["done","已盤"]];
 function dstat(d){var t=d.items.length,c=d.items.filter(function(i){return i.actual!=null}).length,pc=photos.filter(function(p){return p.dept===d.id&&pdOf(p)===PD()}).length,miss=[];
   if(!t)miss.push("尚無品項");else if(c<t)miss.push("未盤 "+(t-c)+" 項");if(t&&!pc)miss.push("缺盤點照片");
   return{t:t,c:c,pc:pc,ok:t>0&&c===t&&pc>0,miss:miss}}
+function doneBtn(dn){
+  var all=depts.length>0&&dn===depts.length,saved=periods().some(function(p){return p.pd===PD()});
+  return '<button class="btn p ynew fin" id="finYr"'+(all&&!finBusy?'':' disabled')+'>'+(saved?"✔ 已完成此次盤點（點此更新紀錄）":"完成此次盤點")+'</button>'+(all?'':'<div class="ys fin-n">目錄全部轉為綠色後才能點選</div>')}
+function openFinish(){
+  if(!admin||!depts.every(function(d){return dstat(d).ok}))return;
+  open('<h2>完成 '+pl(yr,mo)+' 盤點？</h2><p class="hint" style="font-size:14px;line-height:1.7">本次盤點結果會存入「歷史盤點紀錄」。目前資料不會清空，期別也不會切換。</p><div class="acts"><button class="btn" id="d-cancel">取消</button><button class="btn p" id="fin-go">確定完成</button></div>')}
+async function finishNow(){
+  if(finBusy||!admin)return;finBusy=true;close();render();
+  try{await archiveNow();var pd=PD(),sm=summ();if(DB&&!HC.some(function(p){return p.pd===pd}))HC.push({pd:pd,t:Date.now(),tot:sm.tot,c:sm.c,grp:sm.grp});hsig="";toast(pl(yr,mo)+"盤點已存入歷史紀錄")}
+  catch(e){toast("歷史存檔失敗，請再試一次")}
+  finBusy=false;render()}
 function renderDir(){
   var st=depts.map(dstat),dn=st.filter(function(x){return x.ok}).length;
-  var nx=nxt(),h='<div class="yb"><div class="yr"><div class="yt">'+pl(yr,mo)+'盤點</div><div class="ys">每年 6 月、12 月盤點　｜　已完成 '+dn+' / '+depts.length+' 組</div></div>'+(admin?'<button class="btn p ynew" id="newYr">開始 '+pl(nx.y,nx.m)+'盤點</button>':'')+'</div>';
+  var nx=nxt(),h='<div class="yb"><div class="yr"><div class="yt">'+pl(yr,mo)+'盤點</div><div class="ys">每年 6 月、12 月盤點　｜　已完成 '+dn+' / '+depts.length+' 組</div></div>'+(admin?'<button class="btn p ynew" id="newYr">開始 '+pl(nx.y,nx.m)+'盤點</button>'+doneBtn(dn):'')+'</div>';
   h+='<div class="dl">'+depts.map(function(d,k){var x=st[k];
     return '<button class="dr '+(x.ok?"ok":"no")+'" data-d="'+d.id+'"><div class="dn">'+esc(d.name)+'</div><div class="ds">已盤 '+x.c+' / '+x.t+'　📷 '+x.pc+'</div><div class="st">'+(x.ok?"✔ 已完成":"✖ 未完成："+x.miss.join("、"))+'</div><div class="dp"><i style="width:'+(x.t?x.c/x.t*100:0)+'%"></i></div><span class="ar">›</span></button>'}).join("")+'</div>';
   if(admin)h+='<button class="btn add-d" id="addDept">＋ 新增部門</button>';
   $("dirView").innerHTML=h}
+function purl(a){var p=photos.filter(function(x){return x.aid===a})[0];return p&&p.url||""}
 function renderPhotos(){
   var d=dept();if(!d)return;
   var ps=photos.filter(function(p){return p.dept===d.id&&pdOf(p)===PD()}),sig=d.id+"|"+ps.map(function(p){return p.aid}).join(",")+"|"+(AS?1:0);
   $("phN").textContent=ps.length+" 張";
   if(sig===phSig)return;phSig=sig;
-  $("phG").innerHTML=ps.map(function(p){return '<button class="ph" data-p="'+esc(p.aid)+'" aria-label="查看照片"><img src="/_blob/'+esc(p.aid)+'" alt="盤點照片" loading="lazy"></button>'}).join("")+(AS?'<button class="ph add" id="ph-add" aria-label="上傳照片">＋</button>':'')+(AS?'':'<div class="ph-n">'+(ps.length?'':'尚無照片。')+'目前身分無法上傳照片</div>')}
+  $("phG").innerHTML=ps.map(function(p){return '<button class="ph" data-p="'+esc(p.aid)+'" aria-label="查看照片"><img src="'+esc(purl(p.aid))+'" alt="盤點照片" loading="lazy"></button>'}).join("")+(AS?'<button class="ph add" id="ph-add" aria-label="上傳照片">＋</button>':'')+(AS?'':'<div class="ph-n">'+(ps.length?'':'尚無照片。')+'目前身分無法上傳照片</div>')}
 function render(){
   if(view==="dept"&&!dept())view="dir";
   var dv=view==="dept",hv=view==="hist"||view==="histp";
@@ -353,10 +393,11 @@ $("stats").addEventListener("click",function(e){var t=e.target.closest(".tile");
 $("dirView").addEventListener("click",function(e){
   if(e.target.id==="addDept"){openDept(null);return}
   if(e.target.id==="newYr"){openNewYear();return}
+  if(e.target.id==="finYr"){openFinish();return}
   var r=e.target.closest(".dr");if(!r)return;
   cur=r.dataset.d;view="dept";filter="all";phSig="";sync();save();render();scrollTo(0,0)});
 $("back").onclick=function(){view=view==="histp"?"hist":"dir";hsig="";render();scrollTo(0,0)};
-var HC=[],HL=[],hp=null,hdata=null,hprices={},hsig="";
+var finBusy=false,HC=[],HL=[],hp=null,hdata=null,hprices={},hsig="";
 function localHist(){var a=[];try{for(var k=0;k<localStorage.length;k++){var key=localStorage.key(k);if(key&&key.indexOf("stocktake.h.")===0){var o=JSON.parse(localStorage.getItem(key));if(o&&o.pd)a.push({pd:o.pd,t:o.t,tot:o.tot,c:o.c,grp:o.grp,loc:o})}}}catch(e){}return a}
 function periods(){var m={};HL.forEach(function(x){m[x.pd]=x});HC.forEach(function(x){m[x.pd]=x});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.pd-a.pd})}
 function pdl(pd){return pl(Math.floor(pd/100),pd%100)}
@@ -387,7 +428,7 @@ function renderHist(){
   if(view==="hist")$("ttl").textContent="歷史盤點紀錄";else $("ttl").textContent=hp?pdl(hp):"歷史盤點紀錄";
   if(sig===hsig)return;hsig=sig;
   if(view==="hist"){
-    $("histView").innerHTML=ps.length?'<div class="dl">'+ps.map(function(p){return '<button class="dr hc" data-hp="'+p.pd+'"><div class="dn">'+pdl(p.pd)+'盤點</div><div class="ds">已盤 '+p.c+' / '+p.tot+' 項　共 '+(p.grp?p.grp.length:0)+' 組</div><div class="st2">存檔日期：'+fmtT(p.t)+'</div><span class="ar">›</span></button>'}).join("")+'</div>':'<div class="empty">還沒有歷史紀錄<br>每次「開始下一期盤點」時，<br>會自動保存上一期的盤點結果與照片</div>';
+    $("histView").innerHTML=ps.length?'<div class="dl">'+ps.map(function(p){return '<button class="dr hc" data-hp="'+p.pd+'"><div class="dn">'+pdl(p.pd)+'盤點</div><div class="ds">已盤 '+p.c+' / '+p.tot+' 項　共 '+(p.grp?p.grp.length:0)+' 組</div><div class="st2">存檔日期：'+fmtT(p.t)+'</div><span class="ar">›</span></button>'}).join("")+'</div>':'<div class="empty">還沒有歷史紀錄<br>點選「完成此次盤點」或「開始下一期盤點」時，<br>會自動保存上一期的盤點結果與照片</div>';
     return}
   var p=ps.filter(function(x){return x.pd===hp})[0];
   if(!p){$("histView").innerHTML='<div class="empty">找不到這一期的紀錄</div>';return}
@@ -401,7 +442,7 @@ function renderHist(){
     var rows=its.length?its.map(function(i){
       var df=i.last!=null&&i.actual!=null?i.actual-i.last:null,pr=hprices[i.id];
       return '<div class="hr"><div class="hn">'+esc(i.name)+'</div><div class="hv"><span>上回盤餘 <b>'+(i.last==null?"—":i.last)+'</b></span><span>實盤 <b>'+(i.actual==null?"未盤":i.actual)+'</b></span>'+(df==null?'':'<em class="'+(df<0?"neg":"pos")+'">'+(df>0?"+":"")+df+'</em>')+(admin&&pr!=null&&i.actual!=null?'<span>金額 '+fmt(pr*i.actual)+'</span>':'')+'</div></div>'}).join(""):'<div class="hint">沒有品項</div>';
-    return '<details class="hd"><summary><b>'+esc(d.name)+'</b><span>已盤 '+c+' / '+its.length+'　📷 '+pp.length+(admin&&amt?'　金額 '+fmt(amt):'')+'</span></summary><div class="hb">'+rows+(pp.length?'<div class="hlab">盤點照片</div><div class="ph-g">'+pp.map(function(x){return '<button class="ph" data-p="'+esc(x.aid)+'" aria-label="查看照片"><img src="/_blob/'+esc(x.aid)+'" alt="盤點照片" loading="lazy"></button>'}).join("")+'</div>':'')+'</div></details>'}).join("");
+    return '<details class="hd"><summary><b>'+esc(d.name)+'</b><span>已盤 '+c+' / '+its.length+'　📷 '+pp.length+(admin&&amt?'　金額 '+fmt(amt):'')+'</span></summary><div class="hb">'+rows+(pp.length?'<div class="hlab">盤點照片</div><div class="ph-g">'+pp.map(function(x){return '<button class="ph" data-p="'+esc(x.aid)+'" aria-label="查看照片"><img src="'+esc(purl(x.aid))+'" alt="盤點照片" loading="lazy"></button>'}).join("")+'</div>':'')+'</div></details>'}).join("");
   $("histView").innerHTML=h}
 $("histView").addEventListener("click",function(e){
   var c=e.target.closest(".hc");if(c){openPeriod(Number(c.dataset.hp));return}
@@ -420,7 +461,7 @@ function shrink(f){return new Promise(function(res){try{var u=URL.createObjectUR
 async function upPhotos(files){
   if(!AS||!DB){toast("目前無法上傳照片");return}
   var d=dept();if(!d||!files.length)return;var n=0;toast("上傳中…");
-  for(var k=0;k<files.length;k++){try{var b=await shrink(files[k]);var r=await AS.upload(b);await DB.doc("photos/"+r.id).set({dept:d.id,aid:r.id,yr:yr,mo:mo,pd:PD(),by:myId||"",t:Date.now()});n++}catch(e){}}
+  for(var k=0;k<files.length;k++){try{var b=await shrink(files[k]);var r=await AS.upload(b);await DB.doc("photos/"+r.id).set({dept:d.id,aid:r.id,url:r.url,yr:yr,mo:mo,pd:PD(),by:myId||"",t:Date.now()});n++}catch(e){}}
   toast(n?"已上傳 "+n+" 張":"上傳失敗")}
 $("phG").addEventListener("click",function(e){
   if(e.target.closest("#ph-add")){$("ph-in").click();return}
@@ -430,7 +471,7 @@ $("ph-in").addEventListener("change",function(e){var fs=Array.prototype.slice.ca
 function openPhoto(aid){
   var p=photos.filter(function(x){return x.aid===aid})[0];if(!p)return;curPh=p;
   var can=admin||(myId&&p.by===myId);
-  open('<h2>盤點照片</h2><img src="/_blob/'+esc(aid)+'" alt="盤點照片" style="width:100%;border-radius:12px;display:block">'+
+  open('<h2>盤點照片</h2><img src="'+esc(purl(aid))+'" alt="盤點照片" style="width:100%;border-radius:12px;display:block">'+
    '<div class="acts">'+(can?'<button class="btn danger" id="ph-del">刪除照片</button>':'')+'<button class="btn p" id="m-close">關閉</button></div>')}
 
 function open(html){$("sheet").innerHTML=html;$("bg").classList.add("on");document.body.classList.add("lock")}
@@ -480,9 +521,10 @@ $("sheet").addEventListener("click",function(e){
   else if(e.target.dataset.k)calcKey(e.target.dataset.k);
   else if(id==="ph-del"){var tp=curPh;ask("刪除這張照片？",async function(){if(!tp)return;try{await DB.doc("photos/"+tp.aid).delete()}catch(x){toast("刪除失敗");return}try{if(AS)await AS.delete(tp.aid)}catch(x){}toast("已刪除照片")})}
   else if(id==="ny-go")rollYear();
+  else if(id==="fin-go")finishNow();
   else if(id==="m-login")openLogin();
   else if(id==="a-go")adminTry();
-  else if(id==="m-logout"){admin=false;close();render();toast("已登出管理員")}
+  else if(id==="m-logout"){clearTimeout(rt);try{localStorage.removeItem(KEY2)}catch(x){}if(window.fbAuth)fbAuth.signOut().then(function(){location.reload()})}
   else if(id==="m-close")close()});
 $("menuBtn").onclick=openMenu;
 
@@ -509,14 +551,12 @@ function isPlate(){var d=dept();return !!d&&PLATE.indexOf(d.name)>-1}
 function fmt(n){return (Math.round(n*100)/100).toLocaleString()}
 function sumAmt(l){return l.reduce(function(s,i){return s+(i.price||0)*(i.actual||0)},0)}
 function metaOf(i){var p=[];if(i.box)p.push("每箱 "+i.box);if(admin&&i.price!=null)p.push("單價 "+fmt(i.price)+"　金額 "+fmt(i.price*(i.actual||0)));return esc(p.join("　"))}
-var AH="e28209c32e0e4c407d6803f096aea859b0839a191d7123ba4a35362d94cbcbf9";
-async function sha(t){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
-function openLogin(){open('<h2>管理員登入</h2><label>密碼</label><input id="a-pw" type="password" autocomplete="off" placeholder="請輸入管理員密碼"><div class="acts"><button class="btn" id="d-cancel">取消</button><button class="btn p" id="a-go">登入</button></div>');setTimeout(function(){var p=$("a-pw");if(p){p.focus();p.onkeydown=function(ev){if(ev.key==="Enter")adminTry()}}},50)}
-async function adminTry(){var p=$("a-pw"),v=p?p.value:"";if(!v){toast("請輸入密碼");return}
- try{if(await sha("inv::"+v)!==AH){toast("密碼錯誤");p.value="";p.focus();return}}catch(e){toast("此環境無法驗證密碼");return}
- admin=true;
- try{if(DB&&!pref){pref=DB.doc("prices/state");var ps=await pref.get();if(ps.exists){var pm=JSON.parse(ps.data().json);depts.forEach(function(d){d.items.forEach(function(i){if(pm[i.id]!=null)i.price=pm[i.id]})})}}if(DB&&!ref)ref=DB.doc("inv/state")}catch(e){}
- close();render();toast("已登入管理員")}
+var AH=null;
+function openLogin(){open('<h2>管理員登入</h2><label>電子郵件</label><input id="a-em" type="email" autocomplete="username"><label>密碼</label><input id="a-pw" type="password" autocomplete="current-password"><div class="acts"><button class="btn" id="d-cancel">取消</button><button class="btn p" id="a-go">登入</button></div>')}
+async function adminTry(){
+ var em=$("a-em").value.trim(),pw=$("a-pw").value;if(!em||!pw){toast("請輸入電子郵件和密碼");return}
+ if(!window.fbAuth){toast("尚未設定 Firebase");return}
+ try{var c=await fbAuth.signInWithEmailAndPassword(em,pw);var d=await DB.doc("admins/"+c.user.uid).get();if(!d.exists){await fbAuth.signOut();toast("此帳號不是管理員");setTimeout(function(){location.reload()},1500);return}location.reload()}catch(e){toast("登入失敗，請確認帳號密碼")}}
 function openMenu(){
  var b=function(id,t,c){return '<button class="btn '+(c||"")+'" id="'+id+'">'+t+'</button>'},g=function(t){return '<div class="grp">'+t+'</div>'};
  var h='<h2>選單</h2><p class="hint">目前身分：'+(admin?"管理員":"一般使用者")+(view==="dept"&&dept()?"　｜　"+esc(dept().name):"")+'</p><div class="list">';
