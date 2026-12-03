@@ -248,7 +248,13 @@ body.dv .back{display:block}
 var firebaseConfig={apiKey:"請填入",authDomain:"請填入",projectId:"請填入",storageBucket:"請填入",appId:"請填入"};
 // ▲▲
 (function(){
- if(!window.firebase||firebaseConfig.apiKey==="AIzaSyALc_Gex48DiH0Fy_Hymo-TdPwwj0xrY_E")return;
+ if(!window.firebase||firebaseConfig.apiKey==="apiKey: "AIzaSyALc_Gex48DiH0Fy_Hymo-TdPwwj0xrY_E",
+  authDomain: "oila-b49f7.firebaseapp.com",
+  projectId: "oila-b49f7",
+  storageBucket: "oila-b49f7.firebasestorage.app",
+  messagingSenderId: "652502206953",
+  appId: "1:652502206953:web:6bbd3ef13b11878db7e378",
+  measurementId: "G-7PM226K3Y2"")return;
  firebase.initializeApp(firebaseConfig);
  var auth=firebase.auth(),db=firebase.firestore(),st=firebase.storage();
  var ready=new Promise(function(res,rej){var off=auth.onAuthStateChanged(function(u){off();if(u)res(u);else auth.signInAnonymously().then(function(c){res(c.user)},rej)})});
