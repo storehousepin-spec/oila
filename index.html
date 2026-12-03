@@ -2,14 +2,13 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>庫存盤點</title>
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#1b2430;--sub:#6b7686;--line:#d9dee5;--acc:#0b5fd9;--accfg:#fff;--ok:#17825a;--okbg:#dff3ea;--warn:#b4531a;--warnbg:#fde9da;--bad:#c0262d;--badbg:#fbe0e1;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#1a212b;--ink:#e8edf3;--sub:#93a0b2;--line:#2b3440;--acc:#5a9bff;--accfg:#08111f;--ok:#4cc592;--okbg:#14352a;--warn:#f0a066;--warnbg:#3a2616;--bad:#ff7b81;--badbg:#3c1a1d}}
-:root[data-theme="dark"]{--bg:#10151c;--card:#1a212b;--ink:#e8edf3;--sub:#93a0b2;--line:#2b3440;--acc:#5a9bff;--accfg:#08111f;--ok:#4cc592;--okbg:#14352a;--warn:#f0a066;--warnbg:#3a2616;--bad:#ff7b81;--badbg:#3c1a1d}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{color-scheme:light;scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:96px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
@@ -103,8 +102,6 @@ button,input,textarea{touch-action:manipulation}
 @media (max-width:360px){.step{width:46px}.num{font-size:22px}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
 :root{--bg:#f8f4ee;--card:#fff;--ink:#2a2118;--sub:#8a7f74;--line:#ece4da;--acc:#e0701e;--accfg:#fff;--hd:#ec914f;--soft:#fdeede;--ok:#2f7d4f;--okbg:#e3f3e9;--bad:#c0262d}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--card:#241e18;--ink:#f3ece3;--sub:#a0968b;--line:#3a3027;--acc:#f0913f;--accfg:#1a1208;--hd:#b9622a;--soft:#3a2a1c;--ok:#6fcf97;--okbg:#1d3326;--bad:#ff7b81}}
-:root[data-theme="dark"]{--bg:#17130f;--card:#241e18;--ink:#f3ece3;--sub:#a0968b;--line:#3a3027;--acc:#f0913f;--accfg:#1a1208;--hd:#b9622a;--soft:#3a2a1c;--ok:#6fcf97;--okbg:#1d3326;--bad:#ff7b81}
 body{background:var(--bg);padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 body::before{background:var(--hd)}
 header{max-width:none;background:var(--hd);border:0;padding:14px;border-radius:0 0 18px 18px;text-align:center}
@@ -154,17 +151,51 @@ h1{font-size:18px;color:#fff;letter-spacing:.12em;flex:none}
 .nav .on{color:var(--acc);font-weight:700}
 .nav .addp{flex:1.6;flex-direction:row;justify-content:center;background:var(--acc);color:var(--accfg);border-radius:999px;font-size:16px;font-weight:700}
 .toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+
+header{position:sticky}
+.back{display:none;position:absolute;left:10px;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:700;min-height:36px}
+body.dv .back{display:block}
+.dl{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.dr{position:relative;display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 40px 12px 16px;min-height:76px}
+.dr:active{transform:scale(.985)}
+.dn{font-size:19px;font-weight:800}
+.ds{font-size:13px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.dp{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.dp i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.ar{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:26px;color:var(--sub)}
+.add-d{width:100%;margin-top:10px;color:var(--acc);border-style:dashed;border-color:var(--acc)}
+.tile{border:0;background:none;color:inherit;padding:8px 0;border-radius:12px;font:inherit}
+.tile[aria-pressed=true]{background:var(--soft);outline:2px solid var(--acc)}
+.tile:active{transform:scale(.97)}
+.pcard{margin-top:10px}
+.ph-h{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:8px}
+.ph-h span{color:var(--sub);font-size:13px}
+.ph-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ph{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph img.bad{visibility:hidden}
+.ph.add{border:1px dashed var(--acc);color:var(--acc);font-size:26px;display:flex;align-items:center;justify-content:center}
+.ph-n{grid-column:1/-1;font-size:13px;color:var(--sub)}
+.lh{font-size:13px;font-weight:700;color:var(--sub);margin:2px 2px 10px}
+.uico{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+.uico.on{background:#fff;color:var(--acc)}
+.dr.ok{border-color:var(--ok);background:var(--okbg)}.dr.ok .dp i{background:var(--ok)}.dr.ok .dn,.dr.ok .ar{color:var(--ok)}
+.dr.no{border-color:var(--bad);background:#fdeceb}.dr.no .dp i{background:var(--bad)}.dr.no .dn,.dr.no .ar{color:var(--bad)}
+.dr.ok .dp,.dr.no .dp{background:rgba(0,0,0,.08)}
+.st{font-size:13px;font-weight:700;margin-top:4px}.dr.ok .st{color:var(--ok)}.dr.no .st{color:var(--bad)}
 </style>
 </head>
 <body>
-<header><h1>庫存盤點</h1></header>
+<header><button id="menuBtn" class="uico" aria-label="使用者選單"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button><button id="back" class="back" aria-label="返回目錄">‹ 目錄</button><h1 id="ttl">盤點目錄</h1></header>
+<main id="dirView"></main>
+<div id="deptView" style="display:none">
 <div class="tools">
-  <div class="scard"><div id="stats"></div><div class="bar"><i id="barFill"></i></div></div>
-  <div id="depts"></div>
-  <div class="chips" id="chips"></div>
+  <div class="scard"><div id="stats"></div></div>
+  <div class="scard pcard"><div class="ph-h"><b>盤點照片</b><span id="phN"></span></div><div class="ph-g" id="phG"></div><input type="file" id="ph-in" accept="image/*" multiple hidden></div>
 </div>
 <main id="list"></main>
-<nav class="nav"><button id="navHome" class="on"><i>▤</i>盤點</button><button id="addBtn" class="addp">＋ 新增品項</button><button id="menuBtn"><i>☰</i>選單</button></nav>
+</div>
+<nav class="nav"><button id="navHome" class="on"><i>▤</i>目錄</button><button id="addBtn" class="addp" style="display:none">＋ 新增品項</button></nav>
 <div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -178,7 +209,7 @@ function load(){try{var r=localStorage.getItem(KEY2);if(r){var o=JSON.parse(r);d
 function seedDepts(){return "剪板,雷射,組合,燒焊,包框,防火包裝,扇包裝,木板,烤漆".split(",").map(function(n){return{id:uid(),name:n,items:[]}})}
 function isBlank(){return !depts.length||(depts.length===1&&depts[0].name==="預設部門"&&!depts[0].items.length)}
 if(isBlank())depts=seedDepts();sync()}
-var ref=null,pref=null,rt=null,admin=false,pendingJs=null,DB=null;
+var ref=null,pref=null,rt=null,admin=false,pendingJs=null,DB=null,AS=null,myId=null,view="dir",photos=[],curPh=null,phSig="";
 function strip(){return depts.map(function(d){return{id:d.id,name:d.name,items:d.items.map(function(i){var c={};for(var k in i)if(k!=="price")c[k]=i[k];return c})}})}
 function priceMap(){var m={};depts.forEach(function(d){d.items.forEach(function(i){if(i.price!=null)m[i.id]=i.price})});return m}
 function save(){
@@ -194,7 +225,8 @@ function apply(js){try{
  var pm=priceMap();o.depts.forEach(function(d){d.items.forEach(function(i){if(admin&&pm[i.id]!=null)i.price=pm[i.id]})});
  depts=o.depts;if(isBlank()){depts=seedDepts();if(admin)save()}sync();render()}catch(e){}}
 function initCloud(){if(!window.claude)return;(async function(){try{
- var u=await claude.use("user");if(u)admin=!!((await u.canEdit())||(await u.isOwner()));
+ var u=await claude.use("user");if(u){admin=!!((await u.canEdit())||(await u.isOwner()));try{myId=await u.id()}catch(e){}}
+ try{AS=await claude.use("assets")}catch(e){AS=null}
  var db=await claude.use("db");DB=db;if(!db){render();return}
  var r=db.doc("inv/state"),sn=await r.get();
  if(sn.exists)apply(sn.data().json);
@@ -203,6 +235,7 @@ function initCloud(){if(!window.claude)return;(async function(){try{
  if(sn.exists||admin)ref=r;
  if(!sn.exists&&admin)save();
  if(ref)r.onSnapshot(function(x){if(x.exists&&!x.metadata.hasPendingWrites)apply(x.data().json)});
+ try{db.collection("photos").onSnapshot(function(q){photos=q.docs.map(function(x){return x.data()}).filter(function(p){return p&&p.aid&&p.dept}).sort(function(a,b){return(a.t||0)-(b.t||0)});render()},function(){})}catch(e){}
  render();
 }catch(e){render()}})()}
 function $(id){return document.getElementById(id)}
@@ -212,24 +245,38 @@ function status(i){return i.actual==null?"todo":"done"}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("on")},1800)}
 
 var FILTERS=[["all","全部"],["todo","未盤"],["done","已盤"]];
+function renderDir(){
+  var h='<div class="dl">'+depts.map(function(d){var t=d.items.length,c=d.items.filter(function(i){return i.actual!=null}).length,pc=photos.filter(function(p){return p.dept===d.id}).length;
+    var ok=t>0&&c===t&&pc>0,miss=[];if(!t)miss.push("尚無品項");else if(c<t)miss.push("未盤 "+(t-c)+" 項");if(t&&!pc)miss.push("缺盤點照片");
+    return '<button class="dr '+(ok?"ok":"no")+'" data-d="'+d.id+'"><div class="dn">'+esc(d.name)+'</div><div class="ds">已盤 '+c+' / '+t+'　📷 '+pc+'</div><div class="st">'+(ok?"✔ 已完成":"✖ 未完成："+miss.join("、"))+'</div><div class="dp"><i style="width:'+(t?c/t*100:0)+'%"></i></div><span class="ar">›</span></button>'}).join("")+'</div>';
+  if(admin)h+='<button class="btn add-d" id="addDept">＋ 新增部門</button>';
+  $("dirView").innerHTML=h}
+function renderPhotos(){
+  var d=dept();if(!d)return;
+  var ps=photos.filter(function(p){return p.dept===d.id}),sig=d.id+"|"+ps.map(function(p){return p.aid}).join(",")+"|"+(AS?1:0);
+  $("phN").textContent=ps.length+" 張";
+  if(sig===phSig)return;phSig=sig;
+  $("phG").innerHTML=ps.map(function(p){return '<button class="ph" data-p="'+esc(p.aid)+'" aria-label="查看照片"><img src="/_blob/'+esc(p.aid)+'" alt="盤點照片" loading="lazy"></button>'}).join("")+(AS?'<button class="ph add" id="ph-add" aria-label="上傳照片">＋</button>':'')+(AS?'':'<div class="ph-n">'+(ps.length?'':'尚無照片。')+'目前身分無法上傳照片</div>')}
 function render(){
-  var G1=["剪板","雷射","組合","燒焊"],dc=function(d){return '<button class="chip" data-d="'+d.id+'" aria-pressed="'+(d.id===cur)+'">'+esc(d.name)+'</button>'};
-  $("depts").innerHTML='<div class="drow">'+depts.filter(function(d){return G1.indexOf(d.name)>-1}).map(dc).join("")+'</div><div class="drow">'+depts.filter(function(d){return G1.indexOf(d.name)<0}).map(dc).join("")+(admin?'<button class="chip add" data-d="+" aria-label="新增部門">＋</button>':"")+'</div>';
-  var tot=items.length,counted=items.filter(function(i){return i.actual!=null}).length,diff=items.filter(function(i){return status(i)==="diff"}).length;
-  
-  $("barFill").style.width=(tot?counted/tot*100:0)+"%";
-  var net=items.reduce(function(s,i){return s+(i.actual!=null?i.actual-i.sys:0)},0);
-  var cell=function(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>'};
-  $("stats").innerHTML=cell(counted+" / "+tot,"已盤")+cell(tot-counted,"未盤")+(admin?cell(fmt(sumAmt(items)),"金額"):cell(tot,"品項"));
-  $("chips").innerHTML=FILTERS.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>'}).join("");
+  var dv=view==="dept"&&!!dept();if(!dv)view="dir";
+  document.body.classList.toggle("dv",dv);
+  $("dirView").style.display=dv?"none":"";$("deptView").style.display=dv?"":"none";$("addBtn").style.display=dv?"":"none";
+  $("menuBtn").classList.toggle("on",admin);
+  if(!dv){$("ttl").textContent="盤點目錄";renderDir();return}
+  $("ttl").textContent=dept().name;
+  var tot=items.length,counted=items.filter(function(i){return i.actual!=null}).length;
+  var cell=function(k,v,l,pr){return '<button class="tile" data-t="'+k+'" aria-pressed="'+pr+'"><b>'+v+'</b><span>'+l+'</span></button>'};
+  $("stats").style.gridTemplateColumns="repeat("+(admin?3:2)+",1fr)";
+  $("stats").innerHTML=cell("done",counted+" / "+tot,"已盤",filter==="done")+cell("todo",tot-counted,"未盤",filter==="todo")+(admin?cell("amt",fmt(sumAmt(items)),"金額",false):"");
+  renderPhotos();
   var q="";
   var v=items.filter(function(i){
     if(filter!=="all"&&status(i)!==filter)return false;
     return !q||(i.name+" "+i.code+" "+i.loc).toLowerCase().indexOf(q)>-1});
   if(!v.length){
-    $("list").innerHTML='<div class="empty">'+(tot?"沒有符合的品項":"還沒有品項<br>新增品項，或先載入範例看看")+(tot?"":'<br><button class="btn" id="demo">載入範例資料</button>')+'</div>';
+    $("list").innerHTML='<div class="empty">'+(tot?(filter==="done"?"還沒有已盤的品項":filter==="todo"?"所有品項都盤完了":"沒有符合的品項"):"還沒有品項<br>請按下方「新增品項」")+'</div>';
     return}
-  $("list").innerHTML=v.map(function(i){
+  $("list").innerHTML='<div class="lh">'+(filter==="done"?"已盤品項":filter==="todo"?"未盤品項":"全部品項")+" · "+v.length+'</div>'+v.map(function(i){
     var s=status(i),d=i.actual==null?0:i.actual-i.sys;
     var badge=s==="todo"?'<span class="badge b-todo">未盤</span>':'<span class="badge b-ok">已盤</span>';
     return '<div class="item '+s+'" data-id="'+i.id+'"><div class="row1"><div><div class="name">'+esc(i.name)+'</div><div class="meta">'+metaOf(i)+'</div></div><div class="rt">'+badge+'<button class="edit" data-a="edit">編輯</button></div></div>'+
@@ -238,7 +285,6 @@ function render(){
 
 function find(el){var c=el.closest(".item");return c?items.filter(function(i){return i.id===c.dataset.id})[0]:null}
 $("list").addEventListener("click",function(e){
-  if(e.target.id==="demo"){demo();return}
   var a=e.target.dataset.a,it=find(e.target);if(!a||!it)return;
   if(a==="inc")it.actual=(it.actual||0)+1;
   else if(a==="dec")it.actual=Math.max(0,(it.actual||0)-1);
@@ -253,7 +299,29 @@ $("list").addEventListener("change",function(e){
   var t=e.target.value.trim();it.actual=t===""?null:Math.max(0,parseInt(t,10)||0);save();patchCard(it)});
 function patchCard(it){render()}
 
-$("chips").addEventListener("click",function(e){if(e.target.dataset.f){filter=e.target.dataset.f;render()}});
+$("stats").addEventListener("click",function(e){var t=e.target.closest(".tile");if(!t)return;var k=t.dataset.t;
+  if(k==="amt")filter="all";else filter=filter===k?"all":k;render()});
+$("dirView").addEventListener("click",function(e){
+  if(e.target.id==="addDept"){openDept(null);return}
+  var r=e.target.closest(".dr");if(!r)return;
+  cur=r.dataset.d;view="dept";filter="all";phSig="";sync();save();render();scrollTo(0,0)});
+$("back").onclick=function(){view="dir";render();scrollTo(0,0)};
+function shrink(f){return new Promise(function(res){try{var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){res(b||f)},"image/jpeg",.82)};im.onerror=function(){URL.revokeObjectURL(u);res(f)};im.src=u}catch(e){res(f)}})}
+async function upPhotos(files){
+  if(!AS||!DB){toast("目前無法上傳照片");return}
+  var d=dept();if(!d||!files.length)return;var n=0;toast("上傳中…");
+  for(var k=0;k<files.length;k++){try{var b=await shrink(files[k]);var r=await AS.upload(b);await DB.doc("photos/"+r.id).set({dept:d.id,aid:r.id,by:myId||"",t:Date.now()});n++}catch(e){}}
+  toast(n?"已上傳 "+n+" 張":"上傳失敗")}
+$("phG").addEventListener("click",function(e){
+  if(e.target.closest("#ph-add")){$("ph-in").click();return}
+  var p=e.target.closest(".ph");if(!p||!p.dataset.p)return;openPhoto(p.dataset.p)});
+$("phG").addEventListener("error",function(e){if(e.target.tagName==="IMG")e.target.classList.add("bad")},true);
+$("ph-in").addEventListener("change",function(e){var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value="";upPhotos(fs)});
+function openPhoto(aid){
+  var p=photos.filter(function(x){return x.aid===aid})[0];if(!p)return;curPh=p;
+  var can=admin||(myId&&p.by===myId);
+  open('<h2>盤點照片</h2><img src="/_blob/'+esc(aid)+'" alt="盤點照片" style="width:100%;border-radius:12px;display:block">'+
+   '<div class="acts">'+(can?'<button class="btn danger" id="ph-del">刪除照片</button>':'')+'<button class="btn p" id="m-close">關閉</button></div>')}
 
 function open(html){$("sheet").innerHTML=html;$("bg").classList.add("on");document.body.classList.add("lock")}
 function close(){$("bg").classList.remove("on");document.body.classList.remove("lock");if(pendingJs){var pj=pendingJs;pendingJs=null;apply(pj)}}
@@ -287,8 +355,6 @@ $("sheet").addEventListener("click",function(e){
   else if(id==="m-copy")copyCSV();
   else if(id==="m-clear")ask("重新開始盤點？本次實盤數會存成「上回盤點數量」。",function(){items.forEach(function(i){if(i.actual!=null)i.last=i.actual;i.actual=null});save();render();toast("已清除實盤數")});
   else if(id==="m-all")ask("清空此部門所有品項？此動作無法復原。",function(){dept().items=items=[];save();render()});
-  else if(id==="m-demo"){demo();close()}
-  else if(id==="m-theme"){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";close()}
   else if(id==="m-json")openJSON();
   else if(id==="j-tpl"){$("j-ta").value=JSON.stringify([{name:"礦泉水 600ml",qty:120},{name:"綠茶 500ml",qty:84}],null,1)}
   else if(id==="j-go"){try{var n=importJSON($("j-ta").value);close();render();toast("已匯入 "+n+" 項")}catch(x){toast("JSON 格式錯誤，請檢查")}}
@@ -302,6 +368,7 @@ $("sheet").addEventListener("click",function(e){
   else if(id==="m-x1"){close();exportXlsx(false)}
   else if(id==="m-xa"){close();exportXlsx(true)}
   else if(e.target.dataset.k)calcKey(e.target.dataset.k);
+  else if(id==="ph-del"){var tp=curPh;ask("刪除這張照片？",async function(){if(!tp)return;try{await DB.doc("photos/"+tp.aid).delete()}catch(x){toast("刪除失敗");return}try{if(AS)await AS.delete(tp.aid)}catch(x){}toast("已刪除照片")})}
   else if(id==="m-login")openLogin();
   else if(id==="a-go")adminTry();
   else if(id==="m-logout"){admin=false;close();render();toast("已登出管理員")}
@@ -314,10 +381,6 @@ function copyCSV(){
   var csv=rows.map(function(r){return r.map(function(c){c=String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
   function fallback(){open('<h2>複製盤點結果</h2><label>全選後複製貼到試算表</label><textarea id="ta" rows="10" readonly></textarea><div class="acts"><button class="btn p" id="m-close">完成</button></div>');var t=$("ta");t.value=csv;t.focus();t.select()}
   try{navigator.clipboard.writeText(csv).then(function(){close();toast("已複製，可貼到試算表")},fallback)}catch(e){fallback()}}
-function demo(){
-  var d=[["礦泉水 600ml","4710001","A-01",120],["綠茶 500ml","4710002","A-02",84],["洋芋片 原味","4710003","B-01",60],["泡麵 牛肉","4710004","B-03",45],["衛生紙 10入","4710005","C-02",30],["電池 3號 4入","4710006","C-05",24]];
-  d.forEach(function(x){items.push({id:uid(),name:x[0],sys:x[3],actual:null})});save();render();toast("已載入範例")}
-$("depts").addEventListener("click",function(e){var d=e.target.dataset.d;if(!d)return;if(d==="+")openDept(null);else{cur=d;sync();save();render()}});
 var calcIt=null,ex="";
 function evalEx(s){var m=s.match(/[+\-]?[^+\-]+/g);if(!m)return 0;var sum=0;m.forEach(function(t){var sg=t[0]==="-"?-1:1;t=t.replace(/^[+\-]/,"");var p=1;t.split("×").forEach(function(n){if(n!=="")p*=parseInt(n,10)});sum+=sg*p});return sum}
 function updCalc(){$("c-ex").textContent=ex.replace(/-/g,"−")||"0";$("c-res").textContent="= "+evalEx(ex)}
@@ -345,10 +408,11 @@ async function adminTry(){var p=$("a-pw"),v=p?p.value:"";if(!v){toast("請輸入
  close();render();toast("已登入管理員")}
 function openMenu(){
  var b=function(id,t,c){return '<button class="btn '+(c||"")+'" id="'+id+'">'+t+'</button>'},g=function(t){return '<div class="grp">'+t+'</div>'};
- var h='<h2>選單</h2><p class="hint">目前身分：'+(admin?"管理員":"一般使用者")+'</p><div class="list">';
- if(admin)h+=g("部門")+b("m-sort","部門排序")+b("m-ren","重新命名部門")+b("m-deld","刪除此部門","danger")+b("m-all","清空此部門品項","danger")+g("JSON 備份")+b("m-json","JSON 匯入品項")+b("m-bak","備份（複製全部 JSON）")+g("盤點結果匯出 Excel")+b("m-x1","單部門金額")+b("m-xa","所有部門總表金額")+g("盤點")+b("m-clear","清除實盤數，重新盤點");
+ var h='<h2>選單</h2><p class="hint">目前身分：'+(admin?"管理員":"一般使用者")+(view==="dept"&&dept()?"　｜　"+esc(dept().name):"")+'</p><div class="list">';
+ var dv=view==="dept";
+ if(admin)h+=g("部門")+b("m-sort","部門排序")+(dv?b("m-ren","重新命名部門")+b("m-deld","刪除此部門","danger")+b("m-all","清空此部門品項","danger")+g("JSON 備份")+b("m-json","JSON 匯入品項"):g("JSON 備份"))+b("m-bak","備份（複製全部 JSON）")+g("盤點結果匯出 Excel")+(dv?b("m-x1","單部門金額"):"")+b("m-xa","所有部門總表金額")+(dv?g("盤點")+b("m-clear","清除實盤數，重新盤點"):"");
  h+=g("管理員")+(admin?b("m-logout","登出管理員"):b("m-login","管理員登入"));
- open(h+g("顯示")+b("m-theme","切換深色／淺色")+b("m-close","關閉")+'</div>')}
+ open(h+b("m-close","關閉")+'</div>')}
 function openSort(){open('<h2>部門排序</h2><div class="list">'+depts.map(function(d,i){return '<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center"><span>'+esc(d.name)+'</span><button class="btn" data-mv="'+i+':-1" style="padding:8px 14px">↑</button><button class="btn" data-mv="'+i+':1" style="padding:8px 14px">↓</button></div>'}).join("")+'</div><div class="acts"><button class="btn p" id="m-close">完成</button></div>')}
 function backup(){var o={};depts.forEach(function(d){o[d.name]=d.items.map(function(i){var x={name:i.name,qty:i.sys};if(i.last!=null)x.last=i.last;if(i.box)x.box=i.box;if(i.th!=null){x.th=i.th;x.wd=i.wd;x.ht=i.ht}if(i.price!=null)x.price=i.price;if(i.actual!=null)x.actual=i.actual;return x})});var t=JSON.stringify(o,null,1);
  function fb(){open('<h2>備份 JSON</h2><label>全選後複製存檔，可用「JSON 匯入品項」還原</label><textarea id="ta" rows="10" readonly></textarea><div class="acts"><button class="btn p" id="m-close">完成</button></div>');var a=$("ta");a.value=t;a.focus();a.select()}
@@ -373,7 +437,7 @@ function importJSON(txt){
  else throw 0;
  if(!n)throw 0;
  sync();save();return n}
-$("navHome").onclick=function(){scrollTo({top:0,behavior:"smooth"})};
+$("navHome").onclick=function(){view="dir";render();scrollTo(0,0)};
 load();render();initCloud();
 })();
 </script>
