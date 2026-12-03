@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>庫存盤點</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1b2430;--sub:#6b7686;--line:#d9dee5;--acc:#0b5fd9;--accfg:#fff;--ok:#17825a;--okbg:#dff3ea;--warn:#b4531a;--warnbg:#fde9da;--bad:#c0262d;--badbg:#fbe0e1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#1a212b;--ink:#e8edf3;--sub:#93a0b2;--line:#2b3440;--acc:#5a9bff;--accfg:#08111f;--ok:#4cc592;--okbg:#14352a;--warn:#f0a066;--warnbg:#3a2616;--bad:#ff7b81;--badbg:#3c1a1d}}
+:root[data-theme="dark"]{--bg:#10151c;--card:#1a212b;--ink:#e8edf3;--sub:#93a0b2;--line:#2b3440;--acc:#5a9bff;--accfg:#08111f;--ok:#4cc592;--okbg:#14352a;--warn:#f0a066;--warnbg:#3a2616;--bad:#ff7b81;--badbg:#3c1a1d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding-bottom:96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;font-weight:800;letter-spacing:.02em}
+.prog{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+.stats{display:flex;gap:6px;font-size:13px}
+.stats span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
+input,select,button{font:inherit;color:inherit}
+.search{width:100%;margin-top:8px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#depts .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accfg);font-weight:700}
+#depts .chip.add{border-style:dashed;color:var(--acc)}
+main{padding:10px 14px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grp{font-size:13px;font-weight:700;color:var(--sub);margin:10px 0 0}
+.hint{font-size:13px;color:var(--sub);margin:6px 0 0}
+.num{cursor:pointer;caret-color:transparent}
+.cd{background:var(--bg);border-radius:12px;padding:10px 14px;text-align:right;min-height:88px}
+.ce{font-size:24px;word-break:break-all;min-height:32px;color:var(--sub)}
+.cr{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.keys button{height:60px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:24px;font-weight:600;touch-action:manipulation}
+.keys button:active{transform:scale(.95)}
+.keys .op{color:var(--acc)}
+.keys .ok{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-size:18px}
+.item{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:12px;padding:12px;margin-bottom:10px}
+.item.done{border-left-color:var(--ok)}.item.diff{border-left-color:var(--warn)}.item.todo{border-left-color:var(--line)}
+.row1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.name{font-weight:700;font-size:17px;word-break:break-word}
+.meta{font-size:13px;color:var(--sub);margin-top:2px}
+.edit{border:0;background:none;color:var(--acc);padding:4px 6px;font-size:14px}
+.count{display:flex;align-items:center;gap:8px;margin-top:10px}
+.sys{font-size:13px;color:var(--sub);min-width:60px}.sys b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.step{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:28px;font-weight:600;line-height:1;touch-action:manipulation}
+.step.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.step:active{transform:scale(.95)}
+.num{flex:1;min-width:0;height:52px;text-align:center;font-size:26px;font-weight:800;border:2px solid var(--line);border-radius:12px;background:var(--card);font-variant-numeric:tabular-nums}
+.num:focus{outline:none;border-color:var(--acc)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;min-height:30px}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-diff{background:var(--warnbg);color:var(--warn)}.b-todo{background:var(--line);color:var(--sub)}
+.eq{border:1px solid var(--line);background:none;border-radius:8px;padding:5px 10px;font-size:14px}
+.empty{text-align:center;color:var(--sub);padding:48px 16px}
+.empty button{margin-top:12px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:6}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 18px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.btn.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--card);width:100%;max-height:90%;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 12px;font-size:18px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+.sheet input,.sheet textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:flex;gap:10px;margin-top:16px}.acts .btn{flex:1;box-shadow:none}
+.danger{color:var(--bad)}
+.list{display:flex;flex-direction:column;gap:8px}.list .btn{box-shadow:none;text-align:left}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+header,main,.tools{max-width:640px;margin-left:auto;margin-right:auto}
+header{padding:8px 14px 6px}
+h1{font-size:18px;flex:1}
+.top{gap:10px}
+.prog{font-size:13px;white-space:nowrap}
+.menu{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;min-height:40px}
+.bar{margin:6px 0}
+#depts{margin-top:2px;padding-bottom:2px}
+.chip{min-height:38px}
+.tools{padding:10px 14px 0}
+.tools .search{margin-top:0}
+.stats{margin-top:8px;flex-wrap:wrap}
+.item{padding:14px;margin-bottom:12px}
+.name{font-size:18px}
+.edit{padding:10px 8px;min-height:44px}
+.eq{min-height:40px}
+.item.done .num{border-color:var(--ok);background:var(--okbg)}
+.fab{left:14px;right:14px;max-width:640px;margin:0 auto}
+.fab .btn{flex:1;font-size:17px;padding:16px}
+.sheet{max-width:640px;margin:0 auto;max-height:92dvh;overscroll-behavior:contain;animation:up .2s}
+.sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 12px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.keys button{height:64px}
+body.lock{overflow:hidden}
+button,input,textarea{touch-action:manipulation}
+@media (max-width:360px){.step{width:46px}.num{font-size:22px}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+:root{--bg:#f8f4ee;--card:#fff;--ink:#2a2118;--sub:#8a7f74;--line:#ece4da;--acc:#e0701e;--accfg:#fff;--hd:#ec914f;--soft:#fdeede;--ok:#2f7d4f;--okbg:#e3f3e9;--bad:#c0262d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--card:#241e18;--ink:#f3ece3;--sub:#a0968b;--line:#3a3027;--acc:#f0913f;--accfg:#1a1208;--hd:#b9622a;--soft:#3a2a1c;--ok:#6fcf97;--okbg:#1d3326;--bad:#ff7b81}}
+:root[data-theme="dark"]{--bg:#17130f;--card:#241e18;--ink:#f3ece3;--sub:#a0968b;--line:#3a3027;--acc:#f0913f;--accfg:#1a1208;--hd:#b9622a;--soft:#3a2a1c;--ok:#6fcf97;--okbg:#1d3326;--bad:#ff7b81}
+body{background:var(--bg);padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+body::before{background:var(--hd)}
+header{max-width:none;background:var(--hd);border:0;padding:14px;border-radius:0 0 18px 18px;text-align:center}
+h1{font-size:18px;color:#fff;letter-spacing:.12em;flex:none}
+.tools{padding:12px 14px 0}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px 12px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:0}
+#stats b{display:block;font-size:22px;color:var(--acc);font-variant-numeric:tabular-nums}
+#stats span{font-size:13px;color:var(--sub)}
+.scard .bar{height:6px;border-radius:3px;background:var(--line);margin:12px 0 0}
+.scard .bar i{background:var(--acc)}
+.drow{display:flex;gap:8px;margin-top:10px}.drow:empty{display:none}
+.drow .chip{flex:1 1 0;min-width:0;padding:8px 2px;text-align:center;white-space:nowrap;font-size:15px}
+.drow .chip.add{flex:0 0 44px;color:var(--acc);border:1px dashed var(--acc)}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:38px}
+#depts .chip[aria-pressed=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:700}
+#chips{margin-top:10px}
+#chips .chip{min-height:34px;font-size:14px;padding:4px 16px;background:transparent}
+#chips .chip[aria-pressed=true]{background:var(--soft);color:var(--acc);border-color:var(--acc);font-weight:700}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:none}
+.item.done,.item.todo,.item.diff{border-color:var(--line)}
+.name{font-size:18px;font-weight:700}
+.meta{color:var(--sub)}
+.rt{display:flex;flex-direction:column;align-items:flex-end}
+.badge{border-radius:999px;font-size:12px;font-weight:600;padding:3px 10px}
+.b-ok{background:var(--okbg);color:var(--ok)}
+.b-todo{background:var(--line);color:var(--sub)}
+.edit{color:var(--acc);text-decoration:none;font-size:14px;padding:6px 0 0;min-height:0}
+.step{border-radius:50%;width:48px;height:48px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.step.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.num{height:48px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.item.done .num{border-color:var(--ok);background:var(--okbg)}
+.foot{justify-content:flex-end;margin-top:4px;min-height:0}
+.eq{border:0;background:none;color:var(--sub);text-decoration:underline;min-height:36px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;box-shadow:none;color:var(--ink)}
+.btn.p{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.btn.danger{color:var(--bad)}
+.sheet{border-radius:20px 20px 0 0;background:var(--card)}
+.sheet input,.sheet textarea{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.cd{background:var(--bg);border:0;border-radius:14px}
+.keys button{border:1px solid var(--line);background:var(--bg);border-radius:14px;color:var(--ink)}
+.keys .op{color:var(--acc)}
+.keys .ok{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;background:var(--card);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{flex:1;border:0;background:none;color:var(--sub);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px}
+.nav button i{font-style:normal;font-size:20px;line-height:1}
+.nav .on{color:var(--acc);font-weight:700}
+.nav .addp{flex:1.6;flex-direction:row;justify-content:center;background:var(--acc);color:var(--accfg);border-radius:999px;font-size:16px;font-weight:700}
+.toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<header><h1>庫存盤點</h1></header>
+<div class="tools">
+  <div class="scard"><div id="stats"></div><div class="bar"><i id="barFill"></i></div></div>
+  <div id="depts"></div>
+  <div class="chips" id="chips"></div>
+</div>
+<main id="list"></main>
+<nav class="nav"><button id="navHome" class="on"><i>▤</i>盤點</button><button id="addBtn" class="addp">＋ 新增品項</button><button id="menuBtn"><i>☰</i>選單</button></nav>
+<div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+var KEY="stocktake.v1",KEY2="stocktake.v2",items=[],filter="all",editing=null,edD=null,depts=[],cur=null;
+function dept(){return depts.filter(function(d){return d.id===cur})[0]}
+function sync(){var d=dept();if(!d){d=depts[0];cur=d?d.id:null}items=d?d.items:[]}
+function load(){try{var r=localStorage.getItem(KEY2);if(r){var o=JSON.parse(r);depts=o.depts||[];cur=o.cur}else{var old=localStorage.getItem(KEY);if(old)depts=[{id:uid(),name:"預設部門",items:JSON.parse(old)||[]}]}}catch(e){depts=[]}
+function seedDepts(){return "剪板,雷射,組合,燒焊,包框,防火包裝,扇包裝,木板,烤漆".split(",").map(function(n){return{id:uid(),name:n,items:[]}})}
+function isBlank(){return !depts.length||(depts.length===1&&depts[0].name==="預設部門"&&!depts[0].items.length)}
+if(isBlank())depts=seedDepts();sync()}
+var ref=null,pref=null,rt=null,admin=false,pendingJs=null;
+function strip(){return depts.map(function(d){return{id:d.id,name:d.name,items:d.items.map(function(i){var c={};for(var k in i)if(k!=="price")c[k]=i[k];return c})}})}
+function priceMap(){var m={};depts.forEach(function(d){d.items.forEach(function(i){if(i.price!=null)m[i.id]=i.price})});return m}
+function save(){
+ try{localStorage.setItem(KEY2,JSON.stringify({depts:admin?depts:strip(),cur:cur}))}catch(e){}
+ if(!ref)return;clearTimeout(rt);
+ rt=setTimeout(function(){
+  ref.set({json:JSON.stringify({depts:strip()}),t:Date.now()}).catch(function(){toast("雲端儲存失敗")});
+  if(admin&&pref)pref.set({json:JSON.stringify(priceMap())}).catch(function(){});
+ },400)}
+function apply(js){try{
+ if($("bg").classList.contains("on")){pendingJs=js;return}
+ var o=JSON.parse(js);if(!o.depts||!o.depts.length)return;
+ var pm=priceMap();o.depts.forEach(function(d){d.items.forEach(function(i){if(admin&&pm[i.id]!=null)i.price=pm[i.id]})});
+ depts=o.depts;if(isBlank()){depts=seedDepts();if(admin)save()}sync();render()}catch(e){}}
+function initCloud(){if(!window.claude)return;(async function(){try{
+ var u=await claude.use("user");if(u)admin=!!((await u.canEdit())||(await u.isOwner()));
+ var db=await claude.use("db");if(!db){render();return}
+ var r=db.doc("inv/state"),sn=await r.get();
+ if(sn.exists)apply(sn.data().json);
+ else if(admin){try{var id=await u.id(),od=await db.collection("data/users/"+id).doc("state").get();if(od.exists){var oo=JSON.parse(JSON.parse(od.data().json)?od.data().json:"{}");if(oo.depts&&oo.depts.length){depts=oo.depts;sync()}}}catch(e){}}
+ if(admin){pref=db.doc("prices/state");var ps=await pref.get();if(ps.exists){var pm2=JSON.parse(ps.data().json);depts.forEach(function(d){d.items.forEach(function(i){if(pm2[i.id]!=null)i.price=pm2[i.id]})})}}
+ if(sn.exists||admin)ref=r;
+ if(!sn.exists&&admin)save();
+ if(ref)r.onSnapshot(function(x){if(x.exists&&!x.metadata.hasPendingWrites)apply(x.data().json)});
+ render();
+}catch(e){render()}})()}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function status(i){return i.actual==null?"todo":"done"}
+function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("on")},1800)}
+
+var FILTERS=[["all","全部"],["todo","未盤"],["done","已盤"]];
+function render(){
+  var G1=["剪板","雷射","組合","燒焊"],dc=function(d){return '<button class="chip" data-d="'+d.id+'" aria-pressed="'+(d.id===cur)+'">'+esc(d.name)+'</button>'};
+  $("depts").innerHTML='<div class="drow">'+depts.filter(function(d){return G1.indexOf(d.name)>-1}).map(dc).join("")+'</div><div class="drow">'+depts.filter(function(d){return G1.indexOf(d.name)<0}).map(dc).join("")+(admin?'<button class="chip add" data-d="+" aria-label="新增部門">＋</button>':"")+'</div>';
+  var tot=items.length,counted=items.filter(function(i){return i.actual!=null}).length,diff=items.filter(function(i){return status(i)==="diff"}).length;
+  
+  $("barFill").style.width=(tot?counted/tot*100:0)+"%";
+  var net=items.reduce(function(s,i){return s+(i.actual!=null?i.actual-i.sys:0)},0);
+  var cell=function(v,l){return '<div><b>'+v+'</b><span>'+l+'</span></div>'};
+  $("stats").innerHTML=cell(counted+" / "+tot,"已盤")+cell(tot-counted,"未盤")+(admin?cell(fmt(sumAmt(items)),"金額"):cell(tot,"品項"));
+  $("chips").innerHTML=FILTERS.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>'}).join("");
+  var q="";
+  var v=items.filter(function(i){
+    if(filter!=="all"&&status(i)!==filter)return false;
+    return !q||(i.name+" "+i.code+" "+i.loc).toLowerCase().indexOf(q)>-1});
+  if(!v.length){
+    $("list").innerHTML='<div class="empty">'+(tot?"沒有符合的品項":"還沒有品項<br>新增品項，或先載入範例看看")+(tot?"":'<br><button class="btn" id="demo">載入範例資料</button>')+'</div>';
+    return}
+  $("list").innerHTML=v.map(function(i){
+    var s=status(i),d=i.actual==null?0:i.actual-i.sys;
+    var badge=s==="todo"?'<span class="badge b-todo">未盤</span>':'<span class="badge b-ok">已盤</span>';
+    return '<div class="item '+s+'" data-id="'+i.id+'"><div class="row1"><div><div class="name">'+esc(i.name)+'</div><div class="meta">'+metaOf(i)+'</div></div><div class="rt">'+badge+'<button class="edit" data-a="edit">編輯</button></div></div>'+
+    '<div class="count"><div class="sys">'+(i.th!=null?"數量":"本次盤點")+'<b>'+i.sys+'</b></div><button class="step" data-a="dec" aria-label="減一">−</button><input class="num" data-a="calc" readonly inputmode="none" placeholder="點此輸入" value="'+(i.actual==null?"":i.actual)+'"><button class="step p" data-a="inc" aria-label="加一">＋</button></div>'+
+    '<div class="foot"><button class="eq" data-a="clr">清除</button></div></div>'}).join("")}
+
+function find(el){var c=el.closest(".item");return c?items.filter(function(i){return i.id===c.dataset.id})[0]:null}
+$("list").addEventListener("click",function(e){
+  if(e.target.id==="demo"){demo();return}
+  var a=e.target.dataset.a,it=find(e.target);if(!a||!it)return;
+  if(a==="inc")it.actual=(it.actual||0)+1;
+  else if(a==="dec")it.actual=Math.max(0,(it.actual||0)-1);
+  else if(a==="eq")it.actual=it.sys;
+  else if(a==="clr")it.actual=null;
+  else if(a==="calc"){openCalc(it);return}
+  else if(a==="edit"){openItem(it);return}
+  else return;
+  save();patchCard(it)});
+$("list").addEventListener("change",function(e){
+  if(e.target.dataset.a!=="num")return;var it=find(e.target);if(!it)return;
+  var t=e.target.value.trim();it.actual=t===""?null:Math.max(0,parseInt(t,10)||0);save();patchCard(it)});
+function patchCard(it){render()}
+
+$("chips").addEventListener("click",function(e){if(e.target.dataset.f){filter=e.target.dataset.f;render()}});
+
+function open(html){$("sheet").innerHTML=html;$("bg").classList.add("on");document.body.classList.add("lock")}
+function close(){$("bg").classList.remove("on");document.body.classList.remove("lock");if(pendingJs){var pj=pendingJs;pendingJs=null;apply(pj)}}
+$("bg").addEventListener("click",function(e){if(e.target.id==="bg")close()});
+function openItem(it){
+  editing=it;var PL=isPlate();
+  open('<h2>'+(it?"編輯品項":"新增品項")+(PL?"（鐵板）":"")+'</h2>'+(PL?'<div class="three"><div><label>厚度</label><input id="f-th" inputmode="decimal" value="'+(it&&it.th!=null?esc(it.th):"")+'"></div><div><label>寬</label><input id="f-wd" inputmode="decimal" value="'+(it&&it.wd!=null?esc(it.wd):"")+'"></div><div><label>高</label><input id="f-ht" inputmode="decimal" value="'+(it&&it.ht!=null?esc(it.ht):"")+'"></div></div>':'<label>品名</label><input id="f-name" value="'+esc(it?it.name:"")+'" placeholder="例如：礦泉水 600ml">')+
+  
+  '<label>'+(PL?"數量":"本次盤點")+'</label><input id="f-sys" inputmode="numeric" pattern="[0-9]*" value="'+(it?it.sys:"0")+'">'+
+  '<div class="two"><div><label>上回盤點數量</label><input id="f-last" inputmode="numeric" pattern="[0-9]*" value="'+(it&&it.last!=null?it.last:"")+'"></div>'+(PL?'':'<div><label>箱/數量（選填）</label><input id="f-box" inputmode="numeric" pattern="[0-9]*" placeholder="每箱幾個" value="'+(it&&it.box?it.box:"")+'"></div>')+'</div>'+(admin?'<label>單價（選填，僅管理員可見）</label><input id="f-price" inputmode="decimal" value="'+(it&&it.price!=null?it.price:"")+'">':'')+
+  '<div class="acts">'+(it?'<button class="btn danger" id="f-del">刪除</button>':'')+'<button class="btn" id="f-cancel">取消</button><button class="btn p" id="f-save">儲存</button></div>');
+  setTimeout(function(){($("f-name")||$("f-th")).focus()},50)}
+$("addBtn").onclick=function(){openItem(null)};
+$("sheet").addEventListener("click",function(e){
+  var id=e.target.id;
+  if(id==="f-cancel")close();
+  else if(id==="f-save"){
+    var PL=isPlate(),name,th=null,wd=null,ht=null;
+    if(PL){th=$("f-th").value.trim();wd=$("f-wd").value.trim();ht=$("f-ht").value.trim();
+      if(th&&wd&&ht)name="鐵板 "+th+" × "+wd+" × "+ht;else if(editing&&editing.name&&!th&&!wd&&!ht)name=editing.name;else{toast("請輸入厚度、寬、高");return}}
+    else{name=$("f-name").value.trim();if(!name){toast("請輸入品名");return}}
+    var sys=Math.max(0,parseInt($("f-sys").value,10)||0);
+    var lv=$("f-last").value.trim(),last=lv===""?null:Math.max(0,parseInt(lv,10)||0),box=$("f-box")?Math.max(0,parseInt($("f-box").value,10)||0)||null:(editing?editing.box:null);
+    var pr=null;if(admin){var pt=parseFloat($("f-price").value);pr=isNaN(pt)?null:Math.max(0,pt)}
+    if(editing){editing.name=name;editing.sys=sys;editing.last=last;editing.box=box;if(admin)editing.price=pr;if(th){editing.th=th;editing.wd=wd;editing.ht=ht}}
+    else items.unshift({id:uid(),name:name,sys:sys,last:last,box:box,price:pr,th:th,wd:wd,ht:ht,actual:null});
+    save();close();render();toast("已儲存")}
+  else if(id==="f-del"){var tg=editing;ask("刪除「"+tg.name+"」？",function(){dept().items=items=items.filter(function(i){return i!==tg});save();render();toast("已刪除")})}
+  else if(id==="c-no")close();
+  else if(id==="c-yes"){var pf=pend;pend=null;close();if(pf)pf()}
+  else if(id==="m-copy")copyCSV();
+  else if(id==="m-clear")ask("重新開始盤點？本次實盤數會存成「上回盤點數量」。",function(){items.forEach(function(i){if(i.actual!=null)i.last=i.actual;i.actual=null});save();render();toast("已清除實盤數")});
+  else if(id==="m-all")ask("清空此部門所有品項？此動作無法復原。",function(){dept().items=items=[];save();render()});
+  else if(id==="m-demo"){demo();close()}
+  else if(id==="m-theme"){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";close()}
+  else if(id==="m-json")openJSON();
+  else if(id==="j-tpl"){$("j-ta").value=JSON.stringify([{name:"礦泉水 600ml",qty:120},{name:"綠茶 500ml",qty:84}],null,1)}
+  else if(id==="j-go"){try{var n=importJSON($("j-ta").value);close();render();toast("已匯入 "+n+" 項")}catch(x){toast("JSON 格式錯誤，請檢查")}}
+  else if(id==="m-ren")openDept(dept());
+  else if(id==="m-deld"){if(depts.length<2){toast("至少要保留一個部門");return}ask("刪除部門「"+dept().name+"」及其所有品項？",function(){var dd=dept();depts=depts.filter(function(d){return d!==dd});cur=depts[0].id;sync();save();render()})}
+  else if(id==="d-cancel")close();
+  else if(id==="d-save"){var nm=$("d-name").value.trim();if(!nm){toast("請輸入部門名稱");return}if(edD)edD.name=nm;else{var nd={id:uid(),name:nm,items:[]};depts.push(nd);cur=nd.id}sync();save();close();render()}
+  else if(id==="m-sort")openSort();
+  else if(e.target.dataset.mv){var q=e.target.dataset.mv.split(":"),a1=+q[0],a2=a1+ +q[1];if(a2>=0&&a2<depts.length){var tt=depts[a1];depts[a1]=depts[a2];depts[a2]=tt;save();render();openSort()}}
+  else if(id==="m-bak")backup();
+  else if(id==="m-x1"){close();exportXlsx(false)}
+  else if(id==="m-xa"){close();exportXlsx(true)}
+  else if(e.target.dataset.k)calcKey(e.target.dataset.k);
+  else if(id==="m-close")close()});
+$("menuBtn").onclick=openMenu;
+
+function copyCSV(){
+  var dn=dept().name,rows=[["部門","品名","數量","上回盤點","每箱數量","實盤數","差異","狀態"]];
+  items.forEach(function(i){var s=status(i);rows.push([dn,i.name,i.sys,i.last==null?"":i.last,i.box||"",i.actual==null?"":i.actual,i.actual==null?"":i.actual-i.sys,s==="todo"?"未盤":"已盤"])});
+  var csv=rows.map(function(r){return r.map(function(c){c=String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(",")}).join("\n");
+  function fallback(){open('<h2>複製盤點結果</h2><label>全選後複製貼到試算表</label><textarea id="ta" rows="10" readonly></textarea><div class="acts"><button class="btn p" id="m-close">完成</button></div>');var t=$("ta");t.value=csv;t.focus();t.select()}
+  try{navigator.clipboard.writeText(csv).then(function(){close();toast("已複製，可貼到試算表")},fallback)}catch(e){fallback()}}
+function demo(){
+  var d=[["礦泉水 600ml","4710001","A-01",120],["綠茶 500ml","4710002","A-02",84],["洋芋片 原味","4710003","B-01",60],["泡麵 牛肉","4710004","B-03",45],["衛生紙 10入","4710005","C-02",30],["電池 3號 4入","4710006","C-05",24]];
+  d.forEach(function(x){items.push({id:uid(),name:x[0],sys:x[3],actual:null})});save();render();toast("已載入範例")}
+$("depts").addEventListener("click",function(e){var d=e.target.dataset.d;if(!d)return;if(d==="+")openDept(null);else{cur=d;sync();save();render()}});
+var calcIt=null,ex="";
+function evalEx(s){var m=s.match(/[+\-]?[^+\-]+/g);if(!m)return 0;var sum=0;m.forEach(function(t){var sg=t[0]==="-"?-1:1;t=t.replace(/^[+\-]/,"");var p=1;t.split("×").forEach(function(n){if(n!=="")p*=parseInt(n,10)});sum+=sg*p});return sum}
+function updCalc(){$("c-ex").textContent=ex.replace(/-/g,"−")||"0";$("c-res").textContent="= "+evalEx(ex)}
+function openCalc(it){calcIt=it;ex=it.actual!=null?String(it.actual):"";
+ var K=[["7","7"],["8","8"],["9","9"],["⌫","B","op"],["4","4"],["5","5"],["6","6"],["+","+","op"],["1","1"],["2","2"],["3","3"],["−","-","op"],["C","C","op"],["0","0"],["×","×","op"],["確定","OK","ok"]];
+ open('<h2>'+esc(it.name)+'</h2>'+(it.box?'<p class="hint" style="margin:0 0 8px">每箱 '+it.box+' 個，可用 × 計算</p>':'')+'<div class="cd"><div class="ce" id="c-ex"></div><div class="cr" id="c-res"></div></div><div class="keys">'+K.map(function(k){return '<button data-k="'+k[1]+'" class="'+(k[2]||"")+'">'+k[0]+'</button>'}).join("")+'</div>');updCalc()}
+function calcKey(k){
+ if(k==="OK"){calcIt.actual=Math.max(0,evalEx(ex));save();close();render();return}
+ if(k==="C")ex="";else if(k==="B")ex=ex.slice(0,-1);
+ else if(/[+\-×]/.test(k)){if(!ex)return;if(/[+\-×]$/.test(ex))ex=ex.slice(0,-1);ex+=k}
+ else if(ex.length<30)ex+=k;
+ updCalc()}
+var PLATE=["剪板","雷射"];
+function isPlate(){var d=dept();return !!d&&PLATE.indexOf(d.name)>-1}
+function fmt(n){return (Math.round(n*100)/100).toLocaleString()}
+function sumAmt(l){return l.reduce(function(s,i){return s+(i.price||0)*(i.actual||0)},0)}
+function metaOf(i){var p=[];if(i.last!=null)p.push("上回 "+i.last);if(i.box)p.push("每箱 "+i.box);if(admin&&i.price!=null)p.push("單價 "+fmt(i.price)+"　金額 "+fmt(i.price*(i.actual||0)));return esc(p.join("　"))}
+function openMenu(){
+ var b=function(id,t,c){return '<button class="btn '+(c||"")+'" id="'+id+'">'+t+'</button>'},g=function(t){return '<div class="grp">'+t+'</div>'};
+ var h='<h2>選單</h2><p class="hint">目前身分：'+(admin?"管理員":"一般使用者")+'</p><div class="list">';
+ if(admin)h+=g("部門")+b("m-sort","部門排序")+b("m-ren","重新命名部門")+b("m-deld","刪除此部門","danger")+b("m-all","清空此部門品項","danger")+g("JSON 備份")+b("m-json","JSON 匯入品項")+b("m-bak","備份（複製全部 JSON）")+g("盤點結果匯出 Excel")+b("m-x1","單部門金額")+b("m-xa","所有部門總表金額")+g("盤點")+b("m-clear","清除實盤數，重新盤點");
+ open(h+g("顯示")+b("m-theme","切換深色／淺色")+b("m-close","關閉")+'</div>')}
+function openSort(){open('<h2>部門排序</h2><div class="list">'+depts.map(function(d,i){return '<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center"><span>'+esc(d.name)+'</span><button class="btn" data-mv="'+i+':-1" style="padding:8px 14px">↑</button><button class="btn" data-mv="'+i+':1" style="padding:8px 14px">↓</button></div>'}).join("")+'</div><div class="acts"><button class="btn p" id="m-close">完成</button></div>')}
+function backup(){var o={};depts.forEach(function(d){o[d.name]=d.items.map(function(i){var x={name:i.name,qty:i.sys};if(i.last!=null)x.last=i.last;if(i.box)x.box=i.box;if(i.th!=null){x.th=i.th;x.wd=i.wd;x.ht=i.ht}if(i.price!=null)x.price=i.price;if(i.actual!=null)x.actual=i.actual;return x})});var t=JSON.stringify(o,null,1);
+ function fb(){open('<h2>備份 JSON</h2><label>全選後複製存檔，可用「JSON 匯入品項」還原</label><textarea id="ta" rows="10" readonly></textarea><div class="acts"><button class="btn p" id="m-close">完成</button></div>');var a=$("ta");a.value=t;a.focus();a.select()}
+ try{navigator.clipboard.writeText(t).then(function(){close();toast("已複製備份 JSON")},fb)}catch(e){fb()}}
+async function exportXlsx(all){try{
+ if(!window.XLSX){toast("Excel 元件載入失敗");return}
+ var dl=await claude.use("downloads");if(!dl){toast("此環境無法下載");return}
+ var wb=XLSX.utils.book_new(),list=all?depts:[dept()];
+ if(all){var sm=[["部門","品項數","已盤項數","實盤合計","金額合計"]],tg=0;depts.forEach(function(d){var a=sumAmt(d.items);tg+=a;sm.push([d.name,d.items.length,d.items.filter(function(i){return i.actual!=null}).length,d.items.reduce(function(x,i){return x+(i.actual||0)},0),a])});sm.push(["總計","","","",tg]);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sm),"總表")}
+ list.forEach(function(d,k){var pl=PLATE.indexOf(d.name)>-1,r=[(pl?["品名","厚度","寬","高","數量"]:["品名","本次盤點"]).concat(["上回盤點","每箱數量","實盤","單價","金額"])];d.items.forEach(function(i){var a=i.actual==null?"":i.actual;r.push((pl?[i.name,i.th==null?"":i.th,i.wd==null?"":i.wd,i.ht==null?"":i.ht,i.sys]:[i.name,i.sys]).concat([i.last==null?"":i.last,i.box||"",a,i.price==null?"":i.price,i.price==null||a===""?"":i.price*a]))});r.push(["合計"].concat(new Array(pl?8:5).fill(""),[sumAmt(d.items)]));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),((all?(k+1)+" ":"")+String(d.name).replace(/[\[\]\\\/\?\*:]/g,"")).slice(0,28)||"部門")});
+ await dl.save({filename:"盤點_"+(all?"全部門":dept().name.replace(/[\\\/:*?"<>|]/g,""))+".xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})});toast("已匯出")}catch(e){toast("匯出失敗或已取消")}}
+var pend=null;
+function ask(msg,fn){pend=fn;open('<h2>'+esc(msg)+'</h2><div class="acts"><button class="btn" id="c-no">取消</button><button class="btn danger" id="c-yes">確定</button></div>')}
+function openDept(d){edD=d;open('<h2>'+(d?"重新命名部門":"新增部門")+'</h2><label>部門名稱</label><input id="d-name" value="'+esc(d?d.name:"")+'" placeholder="例如：倉庫、門市、廚房"><div class="acts"><button class="btn" id="d-cancel">取消</button><button class="btn p" id="d-save">儲存</button></div>');setTimeout(function(){$("d-name").focus()},50)}
+function openJSON(){open('<h2>用 JSON 匯入品項</h2><p class="hint">匯入到「'+esc(dept().name)+'」。也可用物件一次匯入多個部門，鍵名為部門名稱，不存在會自動建立，例如 {"倉庫":[...],"門市":[...]}。欄位：name（必填）、qty（本次盤點，亦可寫 sys）。選填 last（上回盤點）、box（每箱數量）、price（單價，僅管理員有效）、actual（實盤）。</p><label>貼上 JSON</label><textarea id="j-ta" rows="9" placeholder="[{&quot;name&quot;:&quot;品名&quot;,&quot;qty&quot;:10}]"></textarea><div class="acts"><button class="btn" id="j-tpl">帶入範本</button><button class="btn" id="d-cancel">取消</button><button class="btn p" id="j-go">匯入</button></div>')}
+function importJSON(txt){
+ var o=JSON.parse(txt),n=0;
+ function add(list,arr){arr.forEach(function(x){if(!x||!x.name)return;list.push({id:uid(),name:String(x.name),sys:Math.max(0,parseInt(x.sys!=null?x.sys:x.qty,10)||0),last:x.last!=null?Math.max(0,parseInt(x.last,10)||0):null,box:parseInt(x.box,10)||null,th:x.th!=null?String(x.th):null,wd:x.wd!=null?String(x.wd):null,ht:x.ht!=null?String(x.ht):null,price:admin&&x.price!=null?Math.max(0,parseFloat(x.price)||0):null,actual:x.actual!=null?Math.max(0,parseInt(x.actual,10)||0):null});n++})}
+ if(Array.isArray(o))add(items,o);
+ else if(o&&typeof o==="object")for(var k in o){if(!Array.isArray(o[k]))continue;var d=depts.filter(function(d){return d.name===k})[0];if(!d){d={id:uid(),name:k,items:[]};depts.push(d)}add(d.items,o[k])}
+ else throw 0;
+ if(!n)throw 0;
+ sync();save();return n}
+$("navHome").onclick=function(){scrollTo({top:0,behavior:"smooth"})};
+load();render();initCloud();
+})();
+</script>
+</body>
+</html>
