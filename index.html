@@ -221,6 +221,11 @@ body.dv .back{display:block}
 .hb .ph-g{margin-top:10px}
 .hlab{font-size:13px;font-weight:700;color:var(--sub);margin:12px 0 0}
 .fin{margin-top:8px;width:100%}.fin:disabled{opacity:.45}.fin-n{margin-top:6px;text-align:center}
+.sl{padding:12px 14px}.sl-h{display:flex;align-items:center;gap:14px}.sl-h .name{font-size:21px;font-weight:800}
+.sl-r{display:flex;align-items:center;gap:4px;margin-top:8px}.sl-f{display:flex;align-items:center;gap:5px}.sl-f .pk{font-size:14px;color:var(--ink);font-weight:600;white-space:nowrap}
+.sl-last{width:clamp(52px,17vw,70px);height:58px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--sub)}
+.sl .num{width:clamp(70px,24vw,92px);flex:none;height:58px;font-size:26px}.sl .sl-f:nth-child(2){margin-left:auto}
+.sl-s{white-space:nowrap;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:0;margin-left:2px}.sl-s .edit,.sl-s .eq{min-height:30px;padding:2px 4px;font-size:14px;text-decoration:none;border:0}.sl-s .eq{color:var(--sub);text-decoration:underline}
 </style>
 </head>
 <body>
@@ -376,6 +381,7 @@ function render(){
   $("list").innerHTML='<div class="lh">'+(filter==="done"?"已盤品項":filter==="todo"?"未盤品項":"全部品項")+" · "+v.length+'</div>'+v.map(function(i){
     var s=status(i),d=i.actual==null?0:i.actual-i.sys;
     var badge=s==="todo"?'<span class="badge b-todo">未盤</span>':'<span class="badge b-ok">已盤</span>';
+    if(isSteel())return '<div class="item sl '+s+'" data-id="'+i.id+'"><div class="sl-h">'+badge+'<div class="name">'+esc(i.name)+'</div></div><div class="sl-r"><div class="sl-f"><span class="pk">上回盤餘</span><div class="sl-last">'+(i.last==null?"":i.last)+'</div></div><div class="sl-f"><span class="pk sl-k">本次盤點</span><input class="num" data-a="calc" readonly inputmode="none" value="'+(i.actual==null?"":i.actual)+'"></div><div class="sl-s"><button class="edit" data-a="edit">編輯</button><button class="eq" data-a="clr">清除</button></div></div></div>';
     return '<div class="item '+s+'" data-id="'+i.id+'"><div class="row1"><div><div class="name">'+esc(i.name)+'</div><div class="meta">'+metaOf(i)+'</div></div><div class="rt">'+badge+'<button class="edit" data-a="edit">編輯</button></div></div>'+
     '<div class="pn"><div class="pb pl"><span class="pk">上回盤餘</span><b>'+(i.last==null?"—":i.last)+'</b></div><div class="pb pc"><span class="pk">'+(i.th!=null?"數量":"本次盤點")+'</span><b>'+i.sys+'</b></div></div><div class="count"><button class="step" data-a="dec" aria-label="減一">−</button><input class="num" data-a="calc" readonly inputmode="none" placeholder="點此輸入" value="'+(i.actual==null?"":i.actual)+'"><button class="step p" data-a="inc" aria-label="加一">＋</button></div>'+
     '<div class="foot">'+(i.last!=null&&i.actual!=null?'<span class="dl2 '+(i.actual-i.last<0?"neg":"pos")+'">較上回 '+(i.actual-i.last>0?"+":"")+(i.actual-i.last)+'</span>':'<span></span>')+'<button class="eq" data-a="clr">清除</button></div></div>'}).join("")}
@@ -487,7 +493,7 @@ function close(){$("bg").classList.remove("on");document.body.classList.remove("
 $("bg").addEventListener("click",function(e){if(e.target.id==="bg")close()});
 function openItem(it){
   editing=it;var PL=isPlate();
-  open('<h2>'+(it?"編輯品項":"新增品項")+(PL?"（鐵板）":"")+'</h2>'+(PL?'<div class="three"><div><label>厚度</label><input id="f-th" inputmode="decimal" value="'+(it&&it.th!=null?esc(it.th):"")+'"></div><div><label>寬</label><input id="f-wd" inputmode="decimal" value="'+(it&&it.wd!=null?esc(it.wd):"")+'"></div><div><label>高</label><input id="f-ht" inputmode="decimal" value="'+(it&&it.ht!=null?esc(it.ht):"")+'"></div></div>':'<label>品名</label><input id="f-name" value="'+esc(it?it.name:"")+'" placeholder="例如：礦泉水 600ml">')+
+  open('<h2>'+(it?"編輯品項":"新增品項")+(PL?(isWood()?"（木板）":"（鐵板）"):"")+'</h2>'+(PL?'<div class="three"><div><label>厚度</label><input id="f-th" inputmode="decimal" value="'+(it&&it.th!=null?esc(it.th):"")+'"></div><div><label>'+(isWood()?"寬度":"寬")+'</label><input id="f-wd" inputmode="decimal" value="'+(it&&it.wd!=null?esc(it.wd):"")+'"></div><div><label>'+(isWood()?"長度":"高")+'</label><input id="f-ht" inputmode="decimal" value="'+(it&&it.ht!=null?esc(it.ht):"")+'"></div></div>':'<label>品名</label><input id="f-name" value="'+esc(it?it.name:"")+'" placeholder="例如：礦泉水 600ml">')+
   
   '<label>'+(PL?"數量":"本次盤點")+'</label><input id="f-sys" inputmode="numeric" pattern="[0-9]*" value="'+(it?it.sys:"0")+'">'+
   '<div class="two"><div><label>上回盤餘</label><input id="f-last" inputmode="numeric" pattern="[0-9]*" value="'+(it&&it.last!=null?it.last:"")+'"></div>'+(PL?'':'<div><label>箱/數量（選填）</label><input id="f-box" inputmode="numeric" pattern="[0-9]*" placeholder="每箱幾個" value="'+(it&&it.box?it.box:"")+'"></div>')+'</div>'+(admin?'<label>單價（選填，僅管理員可見）</label><input id="f-price" inputmode="decimal" value="'+(it&&it.price!=null?it.price:"")+'">':'')+
@@ -500,7 +506,7 @@ $("sheet").addEventListener("click",function(e){
   else if(id==="f-save"){
     var PL=isPlate(),name,th=null,wd=null,ht=null;
     if(PL){th=$("f-th").value.trim();wd=$("f-wd").value.trim();ht=$("f-ht").value.trim();
-      if(th&&wd&&ht)name="鐵板 "+th+" × "+wd+" × "+ht;else if(editing&&editing.name&&!th&&!wd&&!ht)name=editing.name;else{toast("請輸入厚度、寬、高");return}}
+      if(th&&wd&&ht)name=(isWood()?"木板 ":"鐵板 ")+th+" × "+wd+" × "+ht;else if(editing&&editing.name&&!th&&!wd&&!ht)name=editing.name;else{toast(isWood()?"請輸入厚度、寬度、長度":"請輸入厚度、寬、高");return}}
     else{name=$("f-name").value.trim();if(!name){toast("請輸入品名");return}}
     var sys=Math.max(0,parseInt($("f-sys").value,10)||0);
     var lv=$("f-last").value.trim(),last=lv===""?null:Math.max(0,parseInt(lv,10)||0),box=$("f-box")?Math.max(0,parseInt($("f-box").value,10)||0)||null:(editing?editing.box:null);
@@ -554,7 +560,9 @@ function calcKey(k){
  else if(/[+\-×]/.test(k)){if(!ex)return;if(/[+\-×]$/.test(ex))ex=ex.slice(0,-1);ex+=k}
  else if(ex.length<30)ex+=k;
  updCalc()}
-var PLATE=["剪板","雷射"];
+var PLATE=["剪板","雷射","木板"];
+function isSteel(){return isPlate()&&!isWood()}
+function isWood(){var d=dept();return !!d&&d.name==="木板"}
 function isPlate(){var d=dept();return !!d&&PLATE.indexOf(d.name)>-1}
 function fmt(n){return (Math.round(n*100)/100).toLocaleString()}
 function sumAmt(l){return l.reduce(function(s,i){return s+(i.price||0)*(i.actual||0)},0)}
@@ -564,7 +572,7 @@ function openLogin(){open('<h2>管理員登入</h2><label>電子郵件</label><i
 async function adminTry(){
  var em=$("a-em").value.trim(),pw=$("a-pw").value;if(!em||!pw){toast("請輸入電子郵件和密碼");return}
  if(!window.fbAuth){toast("尚未設定 Firebase");return}
- try{var c=await fbAuth.signInWithEmailAndPassword(em,pw);var d=await DB.doc("admins/"+c.user.uid).get();if(!d.exists){await fbAuth.signOut();toast("此帳號不是管理員");setTimeout(function(){location.reload()},1500);return}location.reload()}catch(e){toast("登入失敗，請確認帳號密碼")}}
+ try{var c=await fbAuth.signInWithEmailAndPassword(em,pw);var d=await DB.doc("admins/"+c.user.uid).get();if(!d.exists){await fbAuth.signOut();toast("此帳號不是管理員");setTimeout(function(){location.reload()},1500);return}location.reload()}catch(e){console.error(e);toast("登入失敗（"+(e&&(e.code||e.message)||"未知")+"）")}}
 function openMenu(){
  var b=function(id,t,c){return '<button class="btn '+(c||"")+'" id="'+id+'">'+t+'</button>'},g=function(t){return '<div class="grp">'+t+'</div>'};
  var h='<h2>選單</h2><p class="hint">目前身分：'+(admin?"管理員":"一般使用者")+(view==="dept"&&dept()?"　｜　"+esc(dept().name):"")+'</p><div class="list">';
@@ -581,7 +589,7 @@ async function exportXlsx(all){try{
  var dl=await claude.use("downloads");if(!dl){toast("此環境無法下載");return}
  var wb=XLSX.utils.book_new(),list=all?depts:[dept()];
  if(all){var sm=[["部門","品項數","已盤項數","實盤合計","金額合計"]],tg=0;depts.forEach(function(d){var a=sumAmt(d.items);tg+=a;sm.push([d.name,d.items.length,d.items.filter(function(i){return i.actual!=null}).length,d.items.reduce(function(x,i){return x+(i.actual||0)},0),a])});sm.push(["總計","","","",tg]);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sm),"總表")}
- list.forEach(function(d,k){var pl=PLATE.indexOf(d.name)>-1,r=[(pl?["品名","厚度","寬","高","數量"]:["品名","本次盤點"]).concat(["上回盤餘","每箱數量","實盤","單價","金額"])];d.items.forEach(function(i){var a=i.actual==null?"":i.actual;r.push((pl?[i.name,i.th==null?"":i.th,i.wd==null?"":i.wd,i.ht==null?"":i.ht,i.sys]:[i.name,i.sys]).concat([i.last==null?"":i.last,i.box||"",a,i.price==null?"":i.price,i.price==null||a===""?"":i.price*a]))});r.push(["合計"].concat(new Array(pl?8:5).fill(""),[sumAmt(d.items)]));
+ list.forEach(function(d,k){var pl=PLATE.indexOf(d.name)>-1,r=[(pl?["品名","厚度",d.name==="木板"?"寬度":"寬",d.name==="木板"?"長度":"高","數量"]:["品名","本次盤點"]).concat(["上回盤餘","每箱數量","實盤","單價","金額"])];d.items.forEach(function(i){var a=i.actual==null?"":i.actual;r.push((pl?[i.name,i.th==null?"":i.th,i.wd==null?"":i.wd,i.ht==null?"":i.ht,i.sys]:[i.name,i.sys]).concat([i.last==null?"":i.last,i.box||"",a,i.price==null?"":i.price,i.price==null||a===""?"":i.price*a]))});r.push(["合計"].concat(new Array(pl?8:5).fill(""),[sumAmt(d.items)]));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r),((all?(k+1)+" ":"")+String(d.name).replace(/[\[\]\\\/\?\*:]/g,"")).slice(0,28)||"部門")});
  await dl.save({filename:"盤點_"+(all?"全部門":dept().name.replace(/[\\\/:*?"<>|]/g,""))+".xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})});toast("已匯出")}catch(e){toast("匯出失敗或已取消")}}
 var pend=null;
