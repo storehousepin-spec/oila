@@ -230,7 +230,7 @@ body.dv .back{display:block}
 <div id="deptView" style="display:none">
 <div class="tools">
   <div class="scard"><div id="stats"></div></div>
-  <div class="scard pcard"><div class="ph-h"><b>盤點照片</b><span id="phN"></span></div><div class="ph-g" id="phG"></div><input type="file" id="ph-in" accept="image/*" multiple hidden></div>
+  <div class="scard pcard" style="display:none"><div class="ph-h"><b>盤點照片</b><span id="phN"></span></div><div class="ph-g" id="phG"></div><input type="file" id="ph-in" accept="image/*" multiple hidden></div>
 </div>
 <main id="list"></main>
 </div>
@@ -242,31 +242,34 @@ body.dv .back{display:block}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script>
 // ▼▼ 請把 Firebase 主控台的 firebaseConfig 貼在這裡 ▼▼
-var firebaseConfig={apiKey:"請填入",authDomain:"請填入",projectId:"請填入",storageBucket:"請填入",appId:"請填入"};
+var firebaseConfig={apiKey:"AIzaSyALc_Gex48DiH0Fy_Hymo-TdPwwj0xrY_E",authDomain:"oila-b49f7.firebaseapp.com",projectId:"oila-b49f7",appId:"1:652502206953:web:6bbd3ef13b11878db7e378"};
 // ▲▲
 (function(){
- if(!window.firebase||firebaseConfig.apiKey==="apiKey: "AIzaSyALc_Gex48DiH0Fy_Hymo-TdPwwj0xrY_E",
-  authDomain: "oila-b49f7.firebaseapp.com",
-  projectId: "oila-b49f7",
-  storageBucket: "oila-b49f7.firebasestorage.app",
-  messagingSenderId: "652502206953",
-  appId: "1:652502206953:web:6bbd3ef13b11878db7e378",
-  measurementId: "G-7PM226K3Y2"")return;
+ if(!window.firebase||!firebaseConfig.apiKey)return;
  firebase.initializeApp(firebaseConfig);
- var auth=firebase.auth(),db=firebase.firestore(),st=firebase.storage();
+ var auth=firebase.auth(),db=firebase.firestore();
  var ready=new Promise(function(res,rej){var off=auth.onAuthStateChanged(function(u){off();if(u)res(u);else auth.signInAnonymously().then(function(c){res(c.user)},rej)})});
  var admin=ready.then(function(u){return u.isAnonymous?false:db.doc("admins/"+u.uid).get().then(function(d){return d.exists},function(){return false})});
  window.fbAuth=auth;
+ // 照片壓縮後直接存進 Firestore（不使用 Storage）
+ async function small(blob){
+  var im=await createImageBitmap(blob),m=1024,q=.7;
+  for(var k=0;k<8;k++){
+   var z=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");
+   c.width=Math.max(1,Math.round(im.width*z));c.height=Math.max(1,Math.round(im.height*z));
+   c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+   var d=c.toDataURL("image/jpeg",q);if(d.length<=300000)return d;
+   m=Math.round(m*.85);q=Math.max(.5,q-.05)}
+  throw new Error("photo too large")}
  window.claude={use:async function(n){
   var u=await ready,a=await admin;
   if(n==="db")return db;
   if(n==="user")return{canEdit:async function(){return a},isOwner:async function(){return a},id:async function(){return u.uid}};
   if(n==="assets")return{
-   upload:async function(b){var id=db.collection("photos").doc().id,r=st.ref("photos/"+id);await r.put(b,{contentType:b.type||"image/jpeg",customMetadata:{by:u.uid}});return{id:id,url:await r.getDownloadURL()}},
-   delete:function(id){return st.ref("photos/"+id).delete()}};
+   upload:async function(b){return{id:db.collection("photos").doc().id,url:await small(b)}},
+   delete:async function(){}};
   if(n==="downloads")return{save:async function(o){var l=document.createElement("a");l.href=URL.createObjectURL(new Blob([o.data]));l.download=o.filename;document.body.appendChild(l);l.click();l.remove()}};
   return null}};
 })();
@@ -310,7 +313,6 @@ function initCloud(){if(!window.claude)return;(async function(){try{
  if(sn.exists||admin)ref=r;
  if(!sn.exists&&admin)save();
  if(ref)r.onSnapshot(function(x){if(x.exists&&!x.metadata.hasPendingWrites)apply(x.data().json)});
- try{db.collection("photos").onSnapshot(function(q){photos=q.docs.map(function(x){return x.data()}).filter(function(p){return p&&p.aid&&p.dept}).sort(function(a,b){return(a.t||0)-(b.t||0)});render()},function(){})}catch(e){}
  try{db.collection("archive").onSnapshot(function(q){HC=q.docs.map(function(x){var d=x.data()||{};if(d.json&&!d.grp){try{var o=JSON.parse(d.json),tot=0,c=0,grp=(o.depts||[]).map(function(z){var k=z.items.filter(function(i){return i.actual!=null}).length;tot+=z.items.length;c+=k;return{id:z.id,name:z.name,t:z.items.length,c:k}});return{pd:d.pd||(d.yr?d.yr*100+12:0),t:d.t,tot:tot,c:c,grp:grp,inl:o.depts}}catch(e){return null}}return d.pd?d:null}).filter(function(p){return p&&p.pd});hsig="";if(view!=="dept")render()},function(){})}catch(e){}
  render();
 }catch(e){render()}})()}
@@ -322,8 +324,8 @@ function toast(t){var e=$("toast");e.textContent=t;e.classList.add("on");clearTi
 
 var FILTERS=[["all","全部"],["todo","未盤"],["done","已盤"]];
 function dstat(d){var t=d.items.length,c=d.items.filter(function(i){return i.actual!=null}).length,pc=photos.filter(function(p){return p.dept===d.id&&pdOf(p)===PD()}).length,miss=[];
-  if(!t)miss.push("尚無品項");else if(c<t)miss.push("未盤 "+(t-c)+" 項");if(t&&!pc)miss.push("缺盤點照片");
-  return{t:t,c:c,pc:pc,ok:t>0&&c===t&&pc>0,miss:miss}}
+  if(!t)miss.push("尚無品項");else if(c<t)miss.push("未盤 "+(t-c)+" 項");
+  return{t:t,c:c,pc:pc,ok:t>0&&c===t,miss:miss}}
 function doneBtn(dn){
   var all=depts.length>0&&dn===depts.length,saved=periods().some(function(p){return p.pd===PD()});
   return '<button class="btn p ynew fin" id="finYr"'+(all&&!finBusy?'':' disabled')+'>'+(saved?"✔ 已完成此次盤點（點此更新紀錄）":"完成此次盤點")+'</button>'+(all?'':'<div class="ys fin-n">目錄全部轉為綠色後才能點選</div>')}
@@ -339,7 +341,7 @@ function renderDir(){
   var st=depts.map(dstat),dn=st.filter(function(x){return x.ok}).length;
   var nx=nxt(),h='<div class="yb"><div class="yr"><div class="yt">'+pl(yr,mo)+'盤點</div><div class="ys">每年 6 月、12 月盤點　｜　已完成 '+dn+' / '+depts.length+' 組</div></div>'+(admin?'<button class="btn p ynew" id="newYr">開始 '+pl(nx.y,nx.m)+'盤點</button>'+doneBtn(dn):'')+'</div>';
   h+='<div class="dl">'+depts.map(function(d,k){var x=st[k];
-    return '<button class="dr '+(x.ok?"ok":"no")+'" data-d="'+d.id+'"><div class="dn">'+esc(d.name)+'</div><div class="ds">已盤 '+x.c+' / '+x.t+'　📷 '+x.pc+'</div><div class="st">'+(x.ok?"✔ 已完成":"✖ 未完成："+x.miss.join("、"))+'</div><div class="dp"><i style="width:'+(x.t?x.c/x.t*100:0)+'%"></i></div><span class="ar">›</span></button>'}).join("")+'</div>';
+    return '<button class="dr '+(x.ok?"ok":"no")+'" data-d="'+d.id+'"><div class="dn">'+esc(d.name)+'</div><div class="ds">已盤 '+x.c+' / '+x.t+'</div><div class="st">'+(x.ok?"✔ 已完成":"✖ 未完成："+x.miss.join("、"))+'</div><div class="dp"><i style="width:'+(x.t?x.c/x.t*100:0)+'%"></i></div><span class="ar">›</span></button>'}).join("")+'</div>';
   if(admin)h+='<button class="btn add-d" id="addDept">＋ 新增部門</button>';
   $("dirView").innerHTML=h}
 function purl(a){var p=photos.filter(function(x){return x.aid===a})[0];return p&&p.url||""}
@@ -448,7 +450,7 @@ function renderHist(){
     var rows=its.length?its.map(function(i){
       var df=i.last!=null&&i.actual!=null?i.actual-i.last:null,pr=hprices[i.id];
       return '<div class="hr"><div class="hn">'+esc(i.name)+'</div><div class="hv"><span>上回盤餘 <b>'+(i.last==null?"—":i.last)+'</b></span><span>實盤 <b>'+(i.actual==null?"未盤":i.actual)+'</b></span>'+(df==null?'':'<em class="'+(df<0?"neg":"pos")+'">'+(df>0?"+":"")+df+'</em>')+(admin&&pr!=null&&i.actual!=null?'<span>金額 '+fmt(pr*i.actual)+'</span>':'')+'</div></div>'}).join(""):'<div class="hint">沒有品項</div>';
-    return '<details class="hd"><summary><b>'+esc(d.name)+'</b><span>已盤 '+c+' / '+its.length+'　📷 '+pp.length+(admin&&amt?'　金額 '+fmt(amt):'')+'</span></summary><div class="hb">'+rows+(pp.length?'<div class="hlab">盤點照片</div><div class="ph-g">'+pp.map(function(x){return '<button class="ph" data-p="'+esc(x.aid)+'" aria-label="查看照片"><img src="'+esc(purl(x.aid))+'" alt="盤點照片" loading="lazy"></button>'}).join("")+'</div>':'')+'</div></details>'}).join("");
+    return '<details class="hd"><summary><b>'+esc(d.name)+'</b><span>已盤 '+c+' / '+its.length+''+(admin&&amt?'　金額 '+fmt(amt):'')+'</span></summary><div class="hb">'+rows+(pp.length?'<div class="hlab">盤點照片</div><div class="ph-g">'+pp.map(function(x){return '<button class="ph" data-p="'+esc(x.aid)+'" aria-label="查看照片"><img src="'+esc(purl(x.aid))+'" alt="盤點照片" loading="lazy"></button>'}).join("")+'</div>':'')+'</div></details>'}).join("");
   $("histView").innerHTML=h}
 $("histView").addEventListener("click",function(e){
   var c=e.target.closest(".hc");if(c){openPeriod(Number(c.dataset.hp));return}
