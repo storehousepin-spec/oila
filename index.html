@@ -226,6 +226,8 @@ body.dv .back{display:block}
 .sl-last{width:clamp(52px,17vw,70px);height:58px;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:var(--sub)}
 .sl .num{width:clamp(70px,24vw,92px);flex:none;height:58px;font-size:26px}.sl .sl-f:nth-child(2){margin-left:auto}
 .sl-s{white-space:nowrap;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:0;margin-left:2px}.sl-s .edit,.sl-s .eq{min-height:30px;padding:2px 4px;font-size:14px;text-decoration:none;border:0}.sl-s .eq{color:var(--sub);text-decoration:underline}
+@media(min-width:600px){.sl{display:flex;align-items:center;gap:20px}.sl-h{flex:1;min-width:0}.sl-r{margin-top:0;flex:none;gap:18px}.sl-r .sl-f:nth-child(2){margin-left:0}}
+.sl-n{min-width:0}.sl-h .badge{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -320,7 +322,7 @@ function initCloud(){if(!window.claude)return;(async function(){try{
  if(ref)r.onSnapshot(function(x){if(x.exists&&!x.metadata.hasPendingWrites)apply(x.data().json)});
  try{db.collection("archive").onSnapshot(function(q){HC=q.docs.map(function(x){var d=x.data()||{};if(d.json&&!d.grp){try{var o=JSON.parse(d.json),tot=0,c=0,grp=(o.depts||[]).map(function(z){var k=z.items.filter(function(i){return i.actual!=null}).length;tot+=z.items.length;c+=k;return{id:z.id,name:z.name,t:z.items.length,c:k}});return{pd:d.pd||(d.yr?d.yr*100+12:0),t:d.t,tot:tot,c:c,grp:grp,inl:o.depts}}catch(e){return null}}return d.pd?d:null}).filter(function(p){return p&&p.pd});hsig="";if(view!=="dept")render()},function(){})}catch(e){}
  render();
-}catch(e){render()}})()}
+}catch(e){console.error(e);render();toast("雲端連線失敗（"+(e&&(e.code||e.message)||"未知")+"）")}})()}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -381,7 +383,7 @@ function render(){
   $("list").innerHTML='<div class="lh">'+(filter==="done"?"已盤品項":filter==="todo"?"未盤品項":"全部品項")+" · "+v.length+'</div>'+v.map(function(i){
     var s=status(i),d=i.actual==null?0:i.actual-i.sys;
     var badge=s==="todo"?'<span class="badge b-todo">未盤</span>':'<span class="badge b-ok">已盤</span>';
-    if(isSteel())return '<div class="item sl '+s+'" data-id="'+i.id+'"><div class="sl-h">'+badge+'<div class="name">'+esc(i.name)+'</div></div><div class="sl-r"><div class="sl-f"><span class="pk">上回盤餘</span><div class="sl-last">'+(i.last==null?"":i.last)+'</div></div><div class="sl-f"><span class="pk sl-k">本次盤點</span><input class="num" data-a="calc" readonly inputmode="none" value="'+(i.actual==null?"":i.actual)+'"></div><div class="sl-s"><button class="edit" data-a="edit">編輯</button><button class="eq" data-a="clr">清除</button></div></div></div>';
+    if(true)return '<div class="item sl '+s+'" data-id="'+i.id+'"><div class="sl-h">'+badge+'<div class="sl-n"><div class="name">'+esc(i.name)+'</div>'+(metaOf(i)?'<div class="meta">'+metaOf(i)+'</div>':'')+'</div></div><div class="sl-r"><div class="sl-f"><span class="pk">上回盤餘</span><div class="sl-last">'+(i.last==null?"":i.last)+'</div></div><div class="sl-f"><span class="pk sl-k">本次盤點</span><input class="num" data-a="calc" readonly inputmode="none" value="'+(i.actual==null?"":i.actual)+'"></div><div class="sl-s"><button class="edit" data-a="edit">編輯</button><button class="eq" data-a="clr">清除</button></div></div></div>';
     return '<div class="item '+s+'" data-id="'+i.id+'"><div class="row1"><div><div class="name">'+esc(i.name)+'</div><div class="meta">'+metaOf(i)+'</div></div><div class="rt">'+badge+'<button class="edit" data-a="edit">編輯</button></div></div>'+
     '<div class="pn"><div class="pb pl"><span class="pk">上回盤餘</span><b>'+(i.last==null?"—":i.last)+'</b></div><div class="pb pc"><span class="pk">'+(i.th!=null?"數量":"本次盤點")+'</span><b>'+i.sys+'</b></div></div><div class="count"><button class="step" data-a="dec" aria-label="減一">−</button><input class="num" data-a="calc" readonly inputmode="none" placeholder="點此輸入" value="'+(i.actual==null?"":i.actual)+'"><button class="step p" data-a="inc" aria-label="加一">＋</button></div>'+
     '<div class="foot">'+(i.last!=null&&i.actual!=null?'<span class="dl2 '+(i.actual-i.last<0?"neg":"pos")+'">較上回 '+(i.actual-i.last>0?"+":"")+(i.actual-i.last)+'</span>':'<span></span>')+'<button class="eq" data-a="clr">清除</button></div></div>'}).join("")}
@@ -506,7 +508,7 @@ $("sheet").addEventListener("click",function(e){
   else if(id==="f-save"){
     var PL=isPlate(),name,th=null,wd=null,ht=null;
     if(PL){th=$("f-th").value.trim();wd=$("f-wd").value.trim();ht=$("f-ht").value.trim();
-      if(th&&wd&&ht)name=(isWood()?"木板 ":"鐵板 ")+th+" × "+wd+" × "+ht;else if(editing&&editing.name&&!th&&!wd&&!ht)name=editing.name;else{toast(isWood()?"請輸入厚度、寬度、長度":"請輸入厚度、寬、高");return}}
+      if(th&&wd&&ht)name=((editing&&editing.name&&editing.name.indexOf(" ")>0?editing.name.split(" ")[0]:(isWood()?"木板":"鐵板"))+" ")+th+" × "+wd+" × "+ht;else if(editing&&editing.name&&!th&&!wd&&!ht)name=editing.name;else{toast(isWood()?"請輸入厚度、寬度、長度":"請輸入厚度、寬、高");return}}
     else{name=$("f-name").value.trim();if(!name){toast("請輸入品名");return}}
     var sys=Math.max(0,parseInt($("f-sys").value,10)||0);
     var lv=$("f-last").value.trim(),last=lv===""?null:Math.max(0,parseInt(lv,10)||0),box=$("f-box")?Math.max(0,parseInt($("f-box").value,10)||0)||null:(editing?editing.box:null);
@@ -522,7 +524,7 @@ $("sheet").addEventListener("click",function(e){
   else if(id==="m-all")ask("清空此部門所有品項？此動作無法復原。",function(){dept().items=items=[];save();render()});
   else if(id==="m-json")openJSON();
   else if(id==="j-tpl"){$("j-ta").value=JSON.stringify([{name:"礦泉水 600ml",qty:120},{name:"綠茶 500ml",qty:84}],null,1)}
-  else if(id==="j-go"){try{var n=importJSON($("j-ta").value);close();render();toast("已匯入 "+n+" 項")}catch(x){toast("JSON 格式錯誤，請檢查")}}
+  else if(id==="j-go"){try{var n=importJSON($("j-ta").value);close();render();toast("已匯入 "+n+" 項")}catch(x){toast(x==="dir"?"目錄頁請用物件格式，鍵名為部門名稱":"JSON 格式錯誤，請檢查")}}
   else if(id==="m-ren")openDept(dept());
   else if(id==="m-deld"){if(depts.length<2){toast("至少要保留一個部門");return}ask("刪除部門「"+dept().name+"」及其所有品項？",function(){var dd=dept();depts=depts.filter(function(d){return d!==dd});cur=depts[0].id;sync();save();render()})}
   else if(id==="d-cancel")close();
@@ -540,6 +542,7 @@ $("sheet").addEventListener("click",function(e){
   else if(id==="a-go")adminTry();
   else if(id==="m-logout"){clearTimeout(rt);try{localStorage.removeItem(KEY2)}catch(x){}if(window.fbAuth)fbAuth.signOut().then(function(){location.reload()})}
   else if(id==="m-close")close()});
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="j-file"){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("j-ta").value=String(r.result)};r.readAsText(f,"utf-8")}});
 $("menuBtn").onclick=openMenu;
 
 function copyCSV(){
@@ -566,18 +569,18 @@ function isWood(){var d=dept();return !!d&&d.name==="木板"}
 function isPlate(){var d=dept();return !!d&&PLATE.indexOf(d.name)>-1}
 function fmt(n){return (Math.round(n*100)/100).toLocaleString()}
 function sumAmt(l){return l.reduce(function(s,i){return s+(i.price||0)*(i.actual||0)},0)}
-function metaOf(i){var p=[];if(i.box)p.push("每箱 "+i.box);if(admin&&i.price!=null)p.push("單價 "+fmt(i.price)+"　金額 "+fmt(i.price*(i.actual||0)));return esc(p.join("　"))}
+function metaOf(i){var p=[];if(i.cat)p.push(i.cat);if(i.unit)p.push("單位 "+i.unit);if(i.note)p.push(i.note);if(i.box)p.push("每箱 "+i.box);if(admin&&i.price!=null)p.push("單價 "+fmt(i.price)+"　金額 "+fmt(i.price*(i.actual||0)));return esc(p.join("　"))}
 var AH=null;
 function openLogin(){open('<h2>管理員登入</h2><label>電子郵件</label><input id="a-em" type="email" autocomplete="username"><label>密碼</label><input id="a-pw" type="password" autocomplete="current-password"><div class="acts"><button class="btn" id="d-cancel">取消</button><button class="btn p" id="a-go">登入</button></div>')}
 async function adminTry(){
  var em=$("a-em").value.trim(),pw=$("a-pw").value;if(!em||!pw){toast("請輸入電子郵件和密碼");return}
  if(!window.fbAuth){toast("尚未設定 Firebase");return}
- try{var c=await fbAuth.signInWithEmailAndPassword(em,pw);var d=await DB.doc("admins/"+c.user.uid).get();if(!d.exists){await fbAuth.signOut();toast("此帳號不是管理員");setTimeout(function(){location.reload()},1500);return}location.reload()}catch(e){console.error(e);toast("登入失敗（"+(e&&(e.code||e.message)||"未知")+"）")}}
+ try{var c=await fbAuth.signInWithEmailAndPassword(em,pw);var d=await firebase.firestore().doc("admins/"+c.user.uid).get();if(!d.exists){await fbAuth.signOut();toast("此帳號不是管理員");setTimeout(function(){location.reload()},1500);return}location.reload()}catch(e){console.error(e);toast("登入失敗（"+(e&&(e.code||e.message)||"未知")+"）")}}
 function openMenu(){
  var b=function(id,t,c){return '<button class="btn '+(c||"")+'" id="'+id+'">'+t+'</button>'},g=function(t){return '<div class="grp">'+t+'</div>'};
  var h='<h2>選單</h2><p class="hint">目前身分：'+(admin?"管理員":"一般使用者")+(view==="dept"&&dept()?"　｜　"+esc(dept().name):"")+'</p><div class="list">';
  var dv=view==="dept";
- if(admin)h+=g("部門")+b("m-sort","部門排序")+(dv?b("m-ren","重新命名部門")+b("m-deld","刪除此部門","danger")+b("m-all","清空此部門品項","danger")+g("JSON 備份")+b("m-json","JSON 匯入品項"):g("JSON 備份"))+b("m-bak","備份（複製全部 JSON）")+g("盤點結果匯出 Excel")+(dv?b("m-x1","單部門金額"):"")+b("m-xa","所有部門總表金額")+(dv?g("盤點")+b("m-clear","清除實盤數，重新盤點"):"");
+ if(admin)h+=g("部門")+b("m-sort","部門排序")+(dv?b("m-ren","重新命名部門")+b("m-deld","刪除此部門","danger")+b("m-all","清空此部門品項","danger")+g("JSON 備份")+b("m-json","JSON 匯入品項"):g("JSON 備份")+b("m-json","JSON 匯入品項"))+b("m-bak","備份（複製全部 JSON）")+g("盤點結果匯出 Excel")+(dv?b("m-x1","單部門金額"):"")+b("m-xa","所有部門總表金額")+(dv?g("盤點")+b("m-clear","清除實盤數，重新盤點"):"");
  h+=g("管理員")+(admin?b("m-logout","登出管理員"):b("m-login","管理員登入"));
  open(h+b("m-close","關閉")+'</div>')}
 function openSort(){open('<h2>部門排序</h2><div class="list">'+depts.map(function(d,i){return '<div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center"><span>'+esc(d.name)+'</span><button class="btn" data-mv="'+i+':-1" style="padding:8px 14px">↑</button><button class="btn" data-mv="'+i+':1" style="padding:8px 14px">↓</button></div>'}).join("")+'</div><div class="acts"><button class="btn p" id="m-close">完成</button></div>')}
@@ -595,11 +598,11 @@ async function exportXlsx(all){try{
 var pend=null;
 function ask(msg,fn){pend=fn;open('<h2>'+esc(msg)+'</h2><div class="acts"><button class="btn" id="c-no">取消</button><button class="btn danger" id="c-yes">確定</button></div>')}
 function openDept(d){edD=d;open('<h2>'+(d?"重新命名部門":"新增部門")+'</h2><label>部門名稱</label><input id="d-name" value="'+esc(d?d.name:"")+'" placeholder="例如：倉庫、門市、廚房"><div class="acts"><button class="btn" id="d-cancel">取消</button><button class="btn p" id="d-save">儲存</button></div>');setTimeout(function(){$("d-name").focus()},50)}
-function openJSON(){open('<h2>用 JSON 匯入品項</h2><p class="hint">匯入到「'+esc(dept().name)+'」。也可用物件一次匯入多個部門，鍵名為部門名稱，不存在會自動建立，例如 {"倉庫":[...],"門市":[...]}。欄位：name（必填）、qty（本次盤點，亦可寫 sys）。選填 last（上回盤餘）、box（每箱數量）、price（單價，僅管理員有效）、actual（實盤）。</p><label>貼上 JSON</label><textarea id="j-ta" rows="9" placeholder="[{&quot;name&quot;:&quot;品名&quot;,&quot;qty&quot;:10}]"></textarea><div class="acts"><button class="btn" id="j-tpl">帶入範本</button><button class="btn" id="d-cancel">取消</button><button class="btn p" id="j-go">匯入</button></div>')}
+function openJSON(){open('<h2>用 JSON 匯入品項</h2><p class="hint">'+(view==="dept"?'匯入到「'+esc(dept().name)+'」。也可':'在目錄頁請')+'用物件一次匯入多個部門，鍵名為部門名稱，不存在會自動建立，例如 {"倉庫":[...],"門市":[...]}。欄位：name（必填）、qty（本次盤點，亦可寫 sys）。選填 last（上回盤餘）、box（每箱數量）、price（單價，僅管理員有效）、actual（實盤）。</p><label>選擇 JSON 檔，或貼上 JSON</label><input type="file" id="j-file" accept=".json,application/json" style="margin-bottom:8px"><label>貼上 JSON</label><textarea id="j-ta" rows="9" placeholder="[{&quot;name&quot;:&quot;品名&quot;,&quot;qty&quot;:10}]"></textarea><div class="acts"><button class="btn" id="j-tpl">帶入範本</button><button class="btn" id="d-cancel">取消</button><button class="btn p" id="j-go">匯入</button></div>')}
 function importJSON(txt){
  var o=JSON.parse(txt),n=0;
- function add(list,arr){arr.forEach(function(x){if(!x||!x.name)return;list.push({id:uid(),name:String(x.name),sys:Math.max(0,parseInt(x.sys!=null?x.sys:x.qty,10)||0),last:x.last!=null?Math.max(0,parseInt(x.last,10)||0):null,box:parseInt(x.box,10)||null,th:x.th!=null?String(x.th):null,wd:x.wd!=null?String(x.wd):null,ht:x.ht!=null?String(x.ht):null,price:admin&&x.price!=null?Math.max(0,parseFloat(x.price)||0):null,actual:x.actual!=null?Math.max(0,parseInt(x.actual,10)||0):null});n++})}
- if(Array.isArray(o))add(items,o);
+ function add(list,arr){arr.forEach(function(x){if(!x||!x.name)return;list.push({id:uid(),name:String(x.name),sys:Math.max(0,parseInt(x.sys!=null?x.sys:x.qty,10)||0),last:x.last!=null?Math.max(0,parseInt(x.last,10)||0):null,box:parseInt(x.box,10)||null,th:x.th!=null?String(x.th):null,wd:x.wd!=null?String(x.wd):null,ht:x.ht!=null?String(x.ht):null,cat:x.cat?String(x.cat):null,unit:x.unit?String(x.unit):null,note:x.note?String(x.note):null,price:admin&&x.price!=null?Math.max(0,parseFloat(x.price)||0):null,actual:x.actual!=null?Math.max(0,parseInt(x.actual,10)||0):null});n++})}
+ if(Array.isArray(o)){if(view!=="dept")throw "dir";add(items,o)}
  else if(o&&typeof o==="object")for(var k in o){if(!Array.isArray(o[k]))continue;var d=depts.filter(function(d){return d.name===k})[0];if(!d){d={id:uid(),name:k,items:[]};depts.push(d)}add(d.items,o[k])}
  else throw 0;
  if(!n)throw 0;
